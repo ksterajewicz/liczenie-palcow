@@ -9,6 +9,17 @@ koniecznymi poprawkami pod aktualne wersje bibliotek. Dłonie wykrywa gotowy mod
 **MediaPipe Hand Landmarker** — nic tu nie jest trenowane. Co dokładnie zmieniono,
 opisuje nagłówek pliku `liczenie_palcow.py`.
 
+## Wersja w przeglądarce (localhost)
+
+```bash
+./uruchom-przegladarka.sh
+```
+
+Skrypt przy pierwszym uruchomieniu pobiera bibliotekę MediaPipe i model dłoni (ok. 23 MB,
+sumy SHA-256 sprawdzane), startuje serwer tylko na `127.0.0.1` i podaje adres
+`http://localhost:8765/`. Strona: `przegladarka/` (`index.html`, `aplikacja.js` — przykład
+MediaPipe dla web, `liczenie.js` — liczenie palców). Ctrl+C kończy.
+
 ## Uruchomienie (Arch Linux, Python 3.14)
 
 ```bash

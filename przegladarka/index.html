@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Wszystko tylko z tego samego adresu (localhost). connect-src 'self' blokuje też metryki,
+       które biblioteka MediaPipe wysyła do Google (opis w aplikacja.js). 'wasm-unsafe-eval' jest
+       potrzebne do uruchomienia WebAssembly. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; media-src 'self' blob: mediastream:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <title>Liczenie palców</title>
+  <link rel="stylesheet" href="styl.css">
+  <script type="module" src="aplikacja.js"></script>
+</head>
+<body data-stan="start">
+  <main id="scena">
+    <div id="ramka">
+      <div id="obraz">
+        <video id="kamera" autoplay playsinline muted></video>
+        <canvas id="punkty"></canvas>
+      </div>
+      <div id="liczba" data-liczba="0" aria-live="polite" aria-label="Liczba palców">0</div>
+    </div>
+    <section id="komunikat" role="status">
+      <h1>Uruchamiam…</h1>
+      <noscript><p>Ta strona potrzebuje włączonego JavaScriptu.</p></noscript>
+    </section>
+  </main>
+</body>
+</html>

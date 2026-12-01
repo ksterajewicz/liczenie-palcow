@@ -1,0 +1,93 @@
+/* Ekran: obraz z kamery na całe okno (proporcje zachowane) i duża liczba w lewym dolnym rogu obrazu. */
+:root {
+  --tlo: #111111;
+  --plytka: rgba(17, 17, 17, 0.72);
+  --tekst: #2f3437;
+  --tekst-drugi: #787774;
+  --karta: #f7f6f3;
+  --linia: #eaeaea;
+  font-family: "SF Pro Display", "Geist Sans", "Helvetica Neue", "Switzer", "DejaVu Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--tlo);
+  overflow: hidden;
+}
+
+#scena {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* Ramka ma proporcje obrazu z kamery (--proporcje ustawia aplikacja.js) i mieści się w oknie. */
+#ramka {
+  --proporcje: 1.7778;
+  position: relative;
+  width: min(100vw, calc(100vh * var(--proporcje)));
+  aspect-ratio: var(--proporcje);
+  grid-area: 1 / 1;
+}
+
+/* Odbicie lustrzane obrazu i punktów dłoni; liczba (poza #obraz) nie jest odwracana. */
+#obraz {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(-1);
+}
+
+#kamera, #punkty {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#liczba {
+  position: absolute;
+  left: clamp(8px, 2vmin, 24px);
+  bottom: clamp(8px, 2vmin, 24px);
+  z-index: 1;
+  min-width: 1.3em;
+  padding: 0.04em 0.22em 0.08em;
+  border-radius: 12px;
+  background: var(--plytka);
+  color: #ffffff;
+  font-size: clamp(64px, 22vmin, 240px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#komunikat {
+  grid-area: 1 / 1;
+  z-index: 2;
+  max-width: min(36em, calc(100vw - 32px));
+  padding: 24px 28px;
+  border: 1px solid var(--linia);
+  border-radius: 8px;
+  background: var(--karta);
+  color: var(--tekst);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+#komunikat[hidden] { display: none; }
+
+#komunikat h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+#komunikat p { margin: 8px 0 0; }
+#komunikat p + p { color: var(--tekst-drugi); }

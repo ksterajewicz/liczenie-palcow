@@ -6,3 +6,6 @@ modele/*.czesc
 # zdjęcia testowe o niepotwierdzonej licencji — tylko lokalnie (testy/ZRODLA.md)
 testy/obrazy/google_*.jpg
 testy/obrazy/flickr_*.jpg
+# wersja w przeglądarce: pliki pobierane przez uruchom-przegladarka.sh (sumy SHA-256 w skrypcie)
+przegladarka/biblioteka/
+przegladarka/modele
