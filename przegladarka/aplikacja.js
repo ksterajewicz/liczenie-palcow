@@ -15,7 +15,7 @@
  *   1. Przycięte do kamery: bez trybu zdjęć, suwaków, wyboru modelu, przycisku kamery i haków
  *      testowych przykładu; kamera startuje od razu po otwarciu strony.
  *   2. Bez workera i bez Vite/TypeScriptu (na laptopie ma nie być kroku budowania): zwykły JS,
- *      HandLandmarker w wątku strony (detectForVideo bezpośrednio na elemencie <video>).
+ *      HandLandmarker w wątku strony (detectForVideo na klatce z kamery, patrz pkt 6).
  *      Z przykładu zostały: opcje HandLandmarkera (numHands 2, progi 0,5, tryb VIDEO), próba
  *      GPU z przejściem na CPU, gdy GPU się nie uruchomi (base-worker.ts), pętla
  *      requestAnimationFrame z pomijaniem tej samej klatki i rosnącym znacznikiem czasu
@@ -26,7 +26,12 @@
  *      pokazywana w lewym dolnym rogu obrazu; atrybut data-liczba do sprawdzania automatem.
  *   5. Komunikaty po polsku: brak bezpiecznego kontekstu, brak kamery, kamera zajęta, zablokowana
  *      zgoda, brak plików biblioteki.
- *   6. Odbicie lustrzane obrazu i punktów przez CSS (liczenie od odbicia nie zależy).
+ *   6. Odbicie lustrzane jak w wersji w Pythonie (liczenie_palcow.py, cv2.flip przed wykryciem):
+ *      klatka z kamery jest odwracana na ukrytym płótnie i dopiero ono idzie do detectForVideo.
+ *      Detektor daje dla obrazu i jego odbicia nieco inne punkty, a przy kciuku na granicy reguły
+ *      zmienia to wynik (próba 2026-12-01: google_pointing_up.jpg bez odbicia 2, z odbiciem 1 —
+ *      tak samo w Pythonie). Na ekranie obraz i punkty odwraca CSS, dlatego punkty z odwróconej
+ *      klatki są rysowane z x → 1 − x.
  *   Telemetria: biblioteka 1.2.3 wysyła co 60 s metryki użycia do odml.pa.googleapis.com
  *   (README pakietu, „Privacy Notice”); blokuje to Content-Security-Policy w index.html
  *   (connect-src 'self'), bez zmian w samej bibliotece.
@@ -49,6 +54,9 @@ let drawingUtils;
 let HandLandmarkerClass;
 let lastVideoTime = -1;
 let lastTimestampMs = 0;
+// klatka w odbiciu lustrzanym — na niej liczy detektor (pkt 6 nagłówka)
+const mirrorCanvas = document.createElement("canvas");
+const mirrorCtx = mirrorCanvas.getContext("2d");
 
 function setState(state) {
   document.body.dataset.stan = state;
@@ -166,15 +174,28 @@ function drawHands(landmarksList) {
   }
 }
 
+function mirroredFrame() {
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (mirrorCanvas.width !== w || mirrorCanvas.height !== h) {
+    mirrorCanvas.width = w;
+    mirrorCanvas.height = h;
+  }
+  mirrorCtx.setTransform(-1, 0, 0, 1, w, 0);
+  mirrorCtx.drawImage(video, 0, 0, w, h);
+  return mirrorCanvas;
+}
+
 function predictWebcam() {
   if (video.currentTime !== lastVideoTime && video.videoWidth > 0) {
     lastVideoTime = video.currentTime;
     const now = performance.now();
     const timestampMs = now > lastTimestampMs ? now : lastTimestampMs + 1;
     lastTimestampMs = timestampMs;
-    const result = handLandmarker.detectForVideo(video, timestampMs);
+    const result = handLandmarker.detectForVideo(mirroredFrame(), timestampMs);
     const hands = result.landmarks ?? [];
-    drawHands(hands);
+    // punkty są z odwróconej klatki, a CSS odwraca warstwę jeszcze raz → x z powrotem
+    drawHands(hands.map((hand) => hand.map((p) => ({ ...p, x: 1 - p.x }))));
     showCount(smoother.push(countFingers(hands, video.videoWidth, video.videoHeight)));
     countEl.dataset.klatki = String(Number(countEl.dataset.klatki ?? 0) + 1);
   }
