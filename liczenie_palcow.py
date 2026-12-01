@@ -26,6 +26,8 @@ CO ZMIENIONO (tylko to, co konieczne, 2026-11-30)
      jako duża cyfra na obrazie (w przykładzie wydruk w konsoli), wyjście q / Esc,
      komunikat po polsku, gdy kamery nie da się otworzyć, tryb --obraz <plik>.
      Usunięto rysowanie odległości (findDistance) — niepotrzebne do liczenia.
+  5. (2026-12-01) Cyfra w lewym dolnym rogu obrazu (wcześniej lewy górny), podpowiedź
+     „q / Esc” przeniesiona na górę — jak w wersji w przeglądarce (przegladarka/).
 """
 import argparse
 import math
@@ -75,9 +77,10 @@ def draw_count(img, count):
     text = str(count)
     font, scale, thick = cv2.FONT_HERSHEY_SIMPLEX, 5, 12
     (w, h), base = cv2.getTextSize(text, font, scale, thick)
-    cv2.rectangle(img, (10, 10), (40 + w, 40 + h + base), (255, 255, 255), cv2.FILLED)
-    cv2.putText(img, text, (25, 25 + h), font, scale, (0, 0, 200), thick, cv2.LINE_AA)
-    cv2.putText(img, "q / Esc - wyjscie", (10, img.shape[0] - 15),
+    bottom = img.shape[0] - 10  # lewy dolny róg
+    cv2.rectangle(img, (10, bottom - 30 - h - base), (40 + w, bottom), (255, 255, 255), cv2.FILLED)
+    cv2.putText(img, text, (25, bottom - 15 - base), font, scale, (0, 0, 200), thick, cv2.LINE_AA)
+    cv2.putText(img, "q / Esc - wyjscie", (10, 30),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
 
 

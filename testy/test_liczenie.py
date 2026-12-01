@@ -61,6 +61,25 @@ class TestCounting(unittest.TestCase):
         self.assertIn("Nie mogę wczytać obrazu", out.stderr)
 
 
+class TestDrawCount(unittest.TestCase):
+    def test_count_in_bottom_left_corner(self):
+        import numpy as np
+        from liczenie_palcow import draw_count
+
+        img = np.zeros((480, 640, 3), np.uint8)
+        draw_count(img, 7)
+        h, w = img.shape[:2]
+        white = (img == 255).all(axis=2)
+        white[:40] = False  # pomijamy podpowiedź „q / Esc” na górze
+        tile = np.argwhere(white)  # biała płytka pod cyfrą
+        top, left = tile.min(axis=0)
+        bottom, right = tile.max(axis=0)
+        self.assertLess(left, 20)
+        self.assertGreater(bottom, h - 20)
+        self.assertGreater(top, h // 2)  # cała płytka w dolnej połowie
+        self.assertLess(right, w // 2)  # i w lewej połowie
+
+
 class TestWindowClosed(unittest.TestCase):
     """Okno zamknięte krzyżykiem / skrótem menedżera okien: backend Qt w OpenCV 5.1
     rzuca wtedy cv2.error z getWindowProperty zamiast zwrócić 0 (sprawdzone pod Xvfb)."""
