@@ -1,40 +1,142 @@
 # Liczenie palców
 
-Okno z obrazem z kamery (jak w lustrze). Pokazujesz dłonie, a w lewym górnym rogu
-pojawia się duża cyfra: ile palców jest wyprostowanych (najwyżej dwie dłonie, czyli 0–10).
+Program pokazuje obraz z kamery (jak w lustrze) i w **lewym dolnym rogu** dużą liczbę:
+ile palców ktoś pokazuje przed kamerą — wyprostowane palce wszystkich widocznych dłoni,
+najwyżej dwóch, czyli 0–10. Gdy nie ma dłoni, pokazuje `0`.
 
-Program to gotowy przykład z biblioteki **cvzone** (licencja MIT,
-https://github.com/cvzone/cvzone, plik `Examples/HandTrackingExample.py`) z najmniejszymi
-koniecznymi poprawkami pod aktualne wersje bibliotek. Dłonie wykrywa gotowy model Google
-**MediaPipe Hand Landmarker** — nic tu nie jest trenowane. Co dokładnie zmieniono,
-opisuje nagłówek pliku `liczenie_palcow.py`.
+Dłonie wykrywa gotowy model Google **MediaPipe Hand Landmarker** — nic tu nie jest trenowane.
+Są dwie wersje z tą samą regułą liczenia:
 
-## Wersja w przeglądarce (localhost)
+- **w przeglądarce** (zalecana): mały serwer na `localhost` i strona w Brave/Chromium/Firefoksie —
+  opis niżej;
+- **w Pythonie** (okno OpenCV) — druga droga, opisana dalej.
+
+## Instalacja i uruchomienie — wersja w przeglądarce (laptop: Arch Linux + Brave)
+
+### Czego potrzeba
+
+- Programy `git`, `python3`, `curl` (oraz `sha256sum` z pakietu `coreutils`, który jest w każdym Archu):
+
+  ```bash
+  sudo pacman -S --needed git python curl
+  ```
+
+- Przeglądarka: Brave (albo Chromium, Firefox).
+- Kamera — wbudowana wystarczy.
+- Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 23 MB). Później program
+  działa bez internetu. Node.js ani budowanie nie są potrzebne.
+
+### 1. Pobranie programu (raz)
 
 ```bash
+cd ~
+git clone git@github.com:ksterajewicz/liczenie-palcow.git
+cd liczenie-palcow
+```
+
+(Adres `git@…` wymaga klucza SSH dodanego do konta GitHub. Bez klucza:
+`git clone https://github.com/ksterajewicz/liczenie-palcow.git` — przy repozytorium prywatnym
+GitHub poprosi o zalogowanie.)
+
+### 2. Uruchomienie
+
+```bash
+cd ~/liczenie-palcow
 ./uruchom-przegladarka.sh
 ```
 
-Skrypt przy pierwszym uruchomieniu pobiera bibliotekę MediaPipe i model dłoni (ok. 23 MB,
-sumy SHA-256 sprawdzane), startuje serwer tylko na `127.0.0.1` i podaje adres
-`http://localhost:8765/`. Strona: `przegladarka/` (`index.html`, `aplikacja.js` — przykład
-MediaPipe dla web, `liczenie.js` — liczenie palców). Ctrl+C kończy.
+- Za pierwszym razem skrypt pobiera bibliotekę MediaPipe (`@mediapipe/tasks-vision` 1.2.3)
+  i model dłoni, sprawdza ich sumy SHA-256 i zapisuje w `przegladarka/biblioteka/` oraz
+  `modele/` (poza gitem). Kolejne uruchomienia startują od razu.
+- Potem wypisuje `Liczenie palców działa:  http://localhost:8765/` i otwiera ten adres
+  w domyślnej przeglądarce. Jeśli się nie otworzy — wpisz adres w Brave ręcznie.
+- Serwer słucha tylko na `127.0.0.1` (nie jest widoczny w sieci).
+- Inny port: `./uruchom-przegladarka.sh 9000` (adres wtedy `http://localhost:9000/`).
 
-## Uruchomienie (Arch Linux, Python 3.14)
+### 3. Zgoda na kamerę
+
+Brave zapyta, czy `localhost:8765` może używać kamery — wybierz zezwolenie
+(np. „Zezwalaj zawsze” albo „Zezwól”). Obraz z kamery pojawi się na całym oknie,
+a liczba palców — w lewym dolnym rogu.
+
+Obraz z kamery **nie opuszcza przeglądarki**: rozpoznawanie dłoni działa na laptopie,
+a strona ma zablokowane połączenia z czymkolwiek poza `localhost` (patrz „Prywatność”).
+
+### 4. Jak pokazywać palce
+
+Dłoń **palcami do góry**, wnętrzem albo grzbietem do kamery, cała w kadrze, w dobrym świetle,
+ok. 0,5–1,5 m od kamery. Na dłoniach rysują się zielone linie i czerwone punkty — to, co
+widzi model. Liczba zmienia się po ok. 3 klatkach (wygładzanie, żeby nie migotała).
+
+### 5. Zatrzymanie
+
+Zamknij kartę i w terminalu, w którym działa skrypt, naciśnij **Ctrl+C**
+(skrypt wypisze `Zatrzymano.`).
+
+### Aktualizacja
 
 ```bash
-cd ~/ścieżka/do/liczenie-palcow
+cd ~/liczenie-palcow
+git pull
+./uruchom-przegladarka.sh
+```
+
+### Gdy coś nie działa
+
+| Objaw | Co zrobić |
+|---|---|
+| Na stronie „**Kamera jest zajęta**” | Kamery używa inny program albo inna karta (wideorozmowa, OBS, wersja w Pythonie). Zamknij go i odśwież stronę (F5). Kto trzyma kamerę: `fuser -v /dev/video*` (pakiet `psmisc`). |
+| „**Dostęp do kamery jest zablokowany**” | Brave zapamiętał odmowę. Kliknij ikonę po lewej stronie paska adresu (kłódka albo przekreślona kamera) → Kamera → Zezwalaj → F5. Albo wpisz `brave://settings/content/camera` (w Chromium: `chrome://settings/content/camera`), usuń `http://localhost:8765` z listy „Nie zezwalaj” i odśwież stronę. Na tej samej stronie ustawień domyślne zachowanie nie może blokować wszystkich witryn. |
+| „**Nie znaleziono kamery**” | Sprawdź, czy kamera nie jest wyłączona przełącznikiem / klawiszem Fn albo zasłonką; `ls /dev/video*` powinno coś pokazać. Potem F5. |
+| Obraz czarny albo zastygły | Brave mógł wybrać inną kamerę: ikona kamery w pasku adresu albo `brave://settings/content/camera` → wybierz kamerę wbudowaną → F5. Sprawdź, czy kamera działa w innym programie. |
+| Liczba stoi na `0`, choć dłoń jest w kadrze | Za ciemno, dłoń za daleko, bokiem albo palcami w dół. Jeśli na dłoni nie rysują się linie — model jej nie widzi. |
+| „**Brak plików biblioteki albo modelu**” | Strona została otwarta z pliku albo innym serwerem. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. |
+| „**Kamera działa tylko pod adresem localhost**” | Strona otwarta przez adres IP. Przeglądarki dają kamerę tylko pod `localhost` / `127.0.0.1` (albo https) — użyj adresu ze skryptu albo tunelu SSH (wariant B). |
+| Brak internetu przy pierwszym uruchomieniu | Skrypt pisze „Nie udało się pobrać …” i kończy się. Niedokończony plik jest usuwany — po podłączeniu internetu uruchom skrypt jeszcze raz. |
+| „Pobrany plik … ma inną sumę SHA-256” | Plik na serwerze źródłowym nie jest tym, który sprawdzono — program go nie użyje. Nie obchodź tego; zgłoś. |
+| „Port 8765 jest zajęty” | Skrypt już działa w innym terminalu (wtedy po prostu otwórz adres) albo użyj innego portu: `./uruchom-przegladarka.sh 9000`. |
+| Działa wolno, liczba się spóźnia | Strona używa karty graficznej, a gdy się nie da — procesora (wolniej). W Brave: Ustawienia → System → „Używaj akceleracji grafiki, gdy jest dostępna” włączone; zamknij inne ciężkie karty. |
+
+### Wariant B: program na serwerze, kamera laptopa (tunel SSH)
+
+Gdy program jest zainstalowany na innym komputerze (serwerze), a obraz ma iść z kamery laptopa:
+
+1. Na serwerze (w katalogu programu): `./uruchom-przegladarka.sh` — serwer słucha tylko na
+   `127.0.0.1` serwera.
+2. Na laptopie, w osobnym terminalu:
+
+   ```bash
+   ssh -N -L 8765:127.0.0.1:8765 <użytkownik>@<serwer>
+   ```
+
+   (`<użytkownik>` i `<serwer>` — Twoje konto i adres serwera; terminal zostaje otwarty, bez znaku zachęty.)
+3. Na laptopie w Brave otwórz `http://localhost:8765/`.
+
+Strona działa wtedy w przeglądarce laptopa, więc używa **kamery laptopa**, a rozpoznawanie
+dłoni liczy się na laptopie; serwer tylko podaje pliki strony. Adres przez tunel to
+`localhost`, więc przeglądarka pozwala na kamerę. Gdy port 8765 na laptopie jest zajęty:
+`ssh -N -L 9000:127.0.0.1:8765 …` i adres `http://localhost:9000/`. Koniec: Ctrl+C w obu terminalach.
+
+## Wersja w Pythonie (okno OpenCV) — druga droga
+
+```bash
+cd ~/liczenie-palcow
 ./uruchom.sh
 ```
 
 - Za pierwszym razem skrypt tworzy środowisko `.venv` w tym katalogu i instaluje biblioteki
   z `requirements.txt` (ok. 850 MB, kilka minut), a przy pierwszym starcie programu pobiera
   model dłoni (ok. 8 MB) do `modele/`. Kolejne uruchomienia startują od razu.
+- Okno pokazuje obraz z kamery i liczbę palców w lewym dolnym rogu.
 - Inna kamera: `./uruchom.sh 1` (domyślnie 0 = kamera wbudowana).
 - **Wyjście:** klawisz `q` albo `Esc` (okno musi być aktywne) albo zamknięcie okna.
 - Gdy kamery nie da się otworzyć, program pisze to po polsku i kończy się.
 
-## Tryb sprawdzający bez kamery
+Program to gotowy przykład z biblioteki **cvzone** (licencja MIT, https://github.com/cvzone/cvzone,
+plik `Examples/HandTrackingExample.py`) z najmniejszymi koniecznymi poprawkami pod aktualne wersje
+bibliotek; co zmieniono, opisuje nagłówek pliku `liczenie_palcow.py`.
+
+### Tryb sprawdzający bez kamery
 
 ```bash
 ./uruchom.sh --obraz zdjecie.jpg
@@ -43,28 +145,10 @@ cd ~/ścieżka/do/liczenie-palcow
 Liczy palce na jednym zdjęciu, wypisuje samą liczbę i kończy. Przydaje się do diagnozy:
 gdy okno nie działa, można sprawdzić, czy samo liczenie działa.
 
-Test na zdjęciach z katalogu `testy/obrazy/` (źródła i licencje: `testy/ZRODLA.md`):
+### NIEPEWNE: okno pod Waylandem (Hyprland)
 
-```bash
-.venv/bin/python -m unittest testy.test_liczenie -v
-```
-
-## Jak liczy (i kiedy się myli)
-
-- Palec wskazujący, środkowy, serdeczny i mały: wyprostowany, gdy jego czubek jest
-  **wyżej na obrazie** niż drugi staw (reguła z gotowca). Dlatego dłoń trzymaj
-  **palcami do góry**, wnętrzem albo grzbietem do kamery. Dłoń skierowana w dół albo
-  trzymana poziomo daje złe wyniki.
-- Kciuk: wyprostowany, gdy jego czubek jest dalej od nasady małego palca niż staw kciuka
-  (poprawka — reguła z gotowca liczyła kciuk dobrze tylko dla jednej ręki). Kciuk
-  przyciśnięty luźno do dłoni bywa liczony różnie.
-- Dłoń bokiem do kamery, słabe światło, ciemne tło za dłonią, dłoń częściowo poza kadrem
-  albo bardzo daleko — model może jej nie wykryć albo pomylić palce.
-
-## NIEPEWNE: okno pod Waylandem (Hyprland)
-
-Tego nie dało się sprawdzić na serwerze bez ekranu i kamery. Biblioteka OpenCV
-z `pip` (opencv-python 5.1.0.95) rysuje okno przez Qt 5 i ma w sobie tylko wtyczkę
+Tego nie dało się sprawdzić na serwerze bez ekranu i kamery (wersja w przeglądarce omija ten problem).
+Biblioteka OpenCV z `pip` (opencv-python 5.1.0.95) rysuje okno przez Qt 5 i ma w sobie tylko wtyczkę
 `xcb` (X11) — sprawdzone w zainstalowanej paczce: jest `cv2/qt/plugins/platforms/libqxcb.so`,
 nie ma wtyczki `wayland`. Dlatego:
 
@@ -72,6 +156,73 @@ nie ma wtyczki `wayland`. Dlatego:
   W Hyprlandzie XWayland jest domyślnie włączony; gdy w konfiguracji jest
   `xwayland { enabled = false }`, okno się nie otworzy.
 - Gdyby okno się nie pojawiło, sprawdź najpierw `./uruchom.sh --obraz testy/obrazy/commons_dlon_otwarta.jpg`
-  (ma wypisać `2`) — wtedy problem jest tylko w oknie, nie w liczeniu.
+  (ma wypisać `5`) — wtedy problem jest tylko w oknie, nie w liczeniu.
 - Kamera: OpenCV otwiera ją zwykle przez V4L2 (`/dev/video0` dla numeru 0). Gdy pisze, że nie może otworzyć
   kamery, sprawdź, czy nie używa jej inny program, albo spróbuj `./uruchom.sh 1`.
+
+## Jak liczy (i kiedy się myli)
+
+Obie wersje liczą tak samo (`liczenie_palcow.py` i `przegladarka/liczenie.js`; test sprawdza, że dają
+te same liczby):
+
+- Palec wskazujący, środkowy, serdeczny i mały: wyprostowany, gdy jego czubek jest
+  **wyżej na obrazie** niż drugi staw (reguła `fingersUp` z cvzone). Dlatego dłoń trzymaj
+  **palcami do góry**, wnętrzem albo grzbietem do kamery. Dłoń skierowana w dół albo
+  trzymana poziomo daje złe wyniki.
+- Kciuk: wyprostowany, gdy jego czubek jest dalej od nasady małego palca niż staw kciuka
+  (poprawka — reguła z cvzone liczyła kciuk dobrze tylko dla jednej ręki). Wynik nie zależy
+  od tego, która to ręka. Kciuk przyciśnięty luźno do dłoni bywa liczony różnie — model daje
+  dla obrazu i jego odbicia nieco inne punkty, więc obie wersje liczą na klatce w odbiciu
+  lustrzanym (tak jak widać ją na ekranie), żeby dawały ten sam wynik.
+- Dłoń bokiem do kamery, słabe światło, ciemne tło za dłonią, dłoń częściowo poza kadrem
+  albo bardzo daleko — model może jej nie wykryć albo pomylić palce.
+- Wersja w przeglądarce wygładza wynik: pokazuje liczbę, która przeważa w 5 ostatnich klatkach
+  (przy remisie zostaje dotychczasowa). Pojedyncza błędna klatka nie zmienia liczby.
+
+## Prywatność
+
+- Rozpoznawanie dłoni działa lokalnie; obraz z kamery nie jest nigdzie wysyłany ani zapisywany.
+- Biblioteka `@mediapipe/tasks-vision` (wg jej README, „Privacy Notice”) wysyła do Google metryki
+  użycia (nie obraz) — co 60 s na `odml.pa.googleapis.com`. Strona ma politykę bezpieczeństwa
+  (Content-Security-Policy w `przegladarka/index.html`), która pozwala tylko na połączenia
+  z tym samym adresem (`localhost`), więc przeglądarka te wysyłki blokuje. Sprawdzone w Chromium:
+  po pobraniu plików strona nie wysyła żadnego żądania poza `localhost`.
+
+## Testy
+
+```bash
+node --test testy/                              # liczenie w JS (wersja w przeglądarce), bez przeglądarki
+.venv/bin/python -m unittest testy.test_liczenie -v   # wersja w Pythonie na zdjęciach
+```
+
+- `testy/punkty/*.json` — punkty dłoni z 6 zdjęć testowych (zwykłych i w odbiciu lustrzanym)
+  wyliczone przez MediaPipe w Pythonie oraz liczba palców z wersji w Pythonie; test JS sprawdza,
+  że daje tę samą liczbę. Odtworzenie: `.venv/bin/python -m testy.zapisz_punkty`.
+- Zdjęcia: `testy/obrazy/`, źródła i licencje: `testy/ZRODLA.md` (cztery z nich są tylko
+  lokalnie — test Pythona pomija brakujące).
+
+## Pliki
+
+| Plik | Co to |
+|---|---|
+| `uruchom-przegladarka.sh` | pobranie plików (adresy i sumy SHA-256 w skrypcie) + serwer na `127.0.0.1` |
+| `przegladarka/index.html`, `styl.css` | strona: obraz z kamery i liczba w lewym dolnym rogu |
+| `przegladarka/aplikacja.js` | kamera, MediaPipe, rysowanie dłoni — przykład MediaPipe dla web (zmiany w nagłówku) |
+| `przegladarka/liczenie.js` | liczenie palców i wygładzanie (bez przeglądarki, testowalne) |
+| `uruchom.sh`, `liczenie_palcow.py`, `requirements.txt` | wersja w Pythonie |
+| `modele/hand_landmarker.task` | model dłoni (pobierany, wspólny dla obu wersji; poza gitem) |
+| `przegladarka/biblioteka/` | pobrana biblioteka MediaPipe (poza gitem) |
+
+## Pochodzenie i licencje
+
+- Wersja w przeglądarce: oficjalny przykład MediaPipe Hand Landmarker dla web,
+  https://github.com/google-ai-edge/mediapipe-samples-web (commit `776b1878bd972de5ec85f96a4588cba840f5a1cc`;
+  dawny katalog `examples/hand_landmarker/js` w `google-ai-edge/mediapipe-samples` odsyła tam),
+  Copyright 2026 The MediaPipe Authors, licencja **Apache-2.0** — tekst: `LICENSE-mediapipe.txt`.
+  Przepisany na zwykły JS i przycięty do kamery; zmiany opisuje nagłówek `przegladarka/aplikacja.js`.
+- Biblioteka `@mediapipe/tasks-vision` 1.2.3 (npm, Apache-2.0) — pobierana przez skrypt
+  z https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/, nie jest częścią repozytorium.
+- Model `hand_landmarker.task` — https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full
+  (Apache-2.0), pobierany, nie jest częścią repozytorium.
+- Wersja w Pythonie: przykład z **cvzone** (MIT, Copyright (c) 2021 Vizdx LLC) — tekst: `LICENSE-cvzone.txt`.
+- Zdjęcia testowe: `testy/ZRODLA.md`.
