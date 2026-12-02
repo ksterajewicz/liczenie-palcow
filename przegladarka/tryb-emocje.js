@@ -52,6 +52,10 @@ const EXPRESSION_URL = "./modele/facial_expression_recognition_mobilefacenet_202
 const MAX_FRAME_SIDE = 1280; // większe klatki są przed analizą zmniejszane (szybkość, nie dokładność)
 const TEXT_INTERVAL_MS = 200; // procent na ekranie zmienia się najwyżej 5 razy na sekundę
 
+// kolory ramki twarzy — te same co w styl.css (--atrament, --granat)
+const LINE_COLOR = "#f4f1e6";
+const HALO_COLOR = "rgba(16, 28, 56, 0.55)";
+
 export function createMode({ video, overlay, readout }) {
   let ort;
   let detector;
@@ -114,10 +118,17 @@ export function createMode({ video, overlay, readout }) {
     }
     ctx.clearRect(0, 0, width, height);
     if (!face) return;
-    // jak w przykładzie (visualize w demo.py): zielona ramka wokół twarzy
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "#00FF00";
-    ctx.strokeRect(face.x, face.y, face.width, face.height);
+    // grubości w pikselach ekranu, niezależnie od tego, jak bardzo obraz jest zmniejszony w oknie
+    const unit = overlay.clientWidth > 0 ? width / overlay.clientWidth : 1;
+    const radius = Math.min(face.width, face.height) * 0.12;
+    ctx.beginPath();
+    ctx.roundRect(face.x, face.y, face.width, face.height, radius);
+    ctx.lineWidth = 7 * unit;
+    ctx.strokeStyle = HALO_COLOR;
+    ctx.stroke();
+    ctx.lineWidth = 3 * unit;
+    ctx.strokeStyle = LINE_COLOR;
+    ctx.stroke();
   }
 
   return {

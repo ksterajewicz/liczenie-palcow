@@ -51,9 +51,10 @@ cd ~/liczenie-palcow
 ```
 
 - Za pierwszym razem skrypt pobiera bibliotekę MediaPipe (`@mediapipe/tasks-vision` 1.2.3)
-  i model dłoni oraz pliki rozpoznawania mimiki (`onnxruntime-web` 1.31.1, detektor twarzy
-  i model mimiki z OpenCV Zoo), sprawdza ich sumy SHA-256 i zapisuje w `przegladarka/biblioteka/`
-  oraz `modele/` (poza gitem). Kolejne uruchomienia startują od razu.
+  i model dłoni, pliki rozpoznawania mimiki (`onnxruntime-web` 1.31.1, detektor twarzy
+  i model mimiki z OpenCV Zoo) oraz krój pisma strony (Signika), sprawdza ich sumy SHA-256
+  i zapisuje w `przegladarka/biblioteka/` oraz `modele/` (poza gitem). Kolejne uruchomienia
+  startują od razu.
 - Potem wypisuje `Liczenie palców działa:  http://localhost:8765/` i otwiera ten adres
   w domyślnej przeglądarce. Jeśli się nie otworzy — wpisz adres w Brave ręcznie.
 - Serwer słucha tylko na `127.0.0.1` (nie jest widoczny w sieci).
@@ -82,8 +83,10 @@ i wybrać Enterem. Przełączenie nie przeładowuje strony i nie pyta ponownie o
 ### 5. Jak pokazywać palce
 
 Dłoń **palcami do góry**, wnętrzem albo grzbietem do kamery, cała w kadrze, w dobrym świetle,
-ok. 0,5–1,5 m od kamery. Na dłoniach rysują się zielone linie i czerwone punkty — to, co
-widzi model. Liczba zmienia się po ok. 3 klatkach (wygładzanie, żeby nie migotała).
+ok. 0,5–1,5 m od kamery. Na dłoniach rysują się jasne linie i punkty — to, co widzi model —
+a czubki palców policzonych jako wyprostowane są zaznaczone żółtymi krążkami. Liczba zmienia się
+po ok. 3 klatkach (wygładzanie, żeby nie migotała). Gdy przez chwilę nie widać żadnej dłoni,
+obok zera pojawia się podpowiedź.
 
 ### 6. Zatrzymanie
 
@@ -232,7 +235,7 @@ node --test testy/                              # logika JS wersji w przeglądar
 | Plik | Co to |
 |---|---|
 | `uruchom-przegladarka.sh` | pobranie plików (adresy i sumy SHA-256 w skrypcie) + serwer na `127.0.0.1` |
-| `przegladarka/index.html`, `styl.css` | strona: obraz z kamery, przełącznik trybów i odczyt w lewym dolnym rogu |
+| `przegladarka/index.html`, `styl.css`, `ikona.svg` | strona: obraz z kamery, przełącznik trybów i odczyt w lewym dolnym rogu; opis szaty graficznej w nagłówku `styl.css` |
 | `przegladarka/aplikacja.js` | część wspólna: kamera, przełącznik trybów, komunikaty, pętla klatek; w nagłówku opis, jak dołożyć kolejny tryb |
 | `przegladarka/tryb-palce.js` | tryb Palce: MediaPipe, rysowanie dłoni — przykład MediaPipe dla web (zmiany w nagłówku) |
 | `przegladarka/liczenie.js` | liczenie palców i wygładzanie (bez przeglądarki, testowalne) |
@@ -241,7 +244,7 @@ node --test testy/                              # logika JS wersji w przeglądar
 | `uruchom.sh`, `liczenie_palcow.py`, `requirements.txt` | wersja w Pythonie |
 | `modele/hand_landmarker.task` | model dłoni (pobierany, wspólny dla obu wersji; poza gitem) |
 | `modele/face_detection_yunet_2023mar.onnx`, `modele/facial_expression_recognition_mobilefacenet_2022july.onnx` | detektor twarzy i model mimiki (pobierane; poza gitem) |
-| `przegladarka/biblioteka/` | pobrane biblioteki: MediaPipe i `ort/` (onnxruntime-web) (poza gitem) |
+| `przegladarka/biblioteka/` | pobrane biblioteki: MediaPipe, `ort/` (onnxruntime-web) i `fonty/` (krój pisma) (poza gitem) |
 
 ## Pochodzenie i licencje
 
@@ -270,5 +273,9 @@ node --test testy/                              # logika JS wersji w przeglądar
 - Biblioteka `onnxruntime-web` 1.31.1 (npm, Copyright (c) Microsoft Corporation, licencja **MIT** — tekst:
   `LICENSE-onnxruntime.txt`) — pobierana przez skrypt z https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/,
   nie jest częścią repozytorium.
+- Krój pisma strony: **Signika** (projekt: Anna Giedryś; Copyright 2018 The Signika Project Authors,
+  https://github.com/googlefonts/Signika), licencja **SIL Open Font License 1.1** — tekst: `LICENSE-signika.txt`.
+  Pobierany przez skrypt z paczki npm `@fontsource-variable/signika` 5.3.0
+  (https://cdn.jsdelivr.net/npm/@fontsource-variable/signika@5.3.0/files/), nie jest częścią repozytorium.
 - Wersja w Pythonie: przykład z **cvzone** (MIT, Copyright (c) 2021 Vizdx LLC) — tekst: `LICENSE-cvzone.txt`.
 - Zdjęcia testowe: `testy/ZRODLA.md`.

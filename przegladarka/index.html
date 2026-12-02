@@ -7,9 +7,14 @@
        które biblioteka MediaPipe wysyła do Google (opis w tryb-palce.js). 'wasm-unsafe-eval' jest
        potrzebne do uruchomienia WebAssembly (MediaPipe i onnxruntime-web); 'unsafe-eval' nie ma. -->
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self'; media-src 'self' blob: mediastream:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; media-src 'self' blob: mediastream:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Obraz z kamery i w lewym dolnym rogu liczba pokazanych palców albo rozpoznana mina. Wszystko liczy się w tej przeglądarce.">
   <title>Palce i emocje z kamery</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="ikona.svg" type="image/svg+xml">
+  <!-- krój pisma jest lokalny (pobiera go uruchom-przegladarka.sh); wczytany z wyprzedzeniem, żeby napisy nie przeskakiwały -->
+  <link rel="preload" href="biblioteka/fonty/signika-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="biblioteka/fonty/signika-latin-ext-full-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styl.css">
   <script type="module" src="aplikacja.js"></script>
 </head>
@@ -27,7 +32,7 @@
         <div id="ladowanie" class="tablica" hidden><span class="napis"></span></div>
       </div>
     </div>
-    <section id="komunikat" role="status">
+    <section id="komunikat" class="tablica" role="status">
       <h1>Uruchamiam</h1>
       <noscript><p>Ta strona potrzebuje włączonego JavaScriptu.</p></noscript>
     </section>

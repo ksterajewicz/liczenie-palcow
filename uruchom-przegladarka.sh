@@ -30,6 +30,8 @@ esac
 # eb9f4f2…), model mimiki MobileFaceNet 2022july z karty opencv/facial_expression_recognition na
 # Hugging Face (Apache-2.0, rewizja b473270…), onnxruntime-web 1.31.1 (npm, MIT) przez jsDelivr —
 # tylko wariant WASM (procesor), bez plików WebGPU.
+# Krój pisma strony: Signika (OFL 1.1) z paczki npm @fontsource-variable/signika 5.3.0 przez jsDelivr —
+# dwa pliki woff2 (znaki łacińskie i łacińskie rozszerzone, osie wght i GRAD).
 FILES="
 fb0c02c296f44ce0cc324ba16bd646d8773eb4a7847db4019cc4d0430db7a9b5 przegladarka/biblioteka/vision_bundle.mjs https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs
 2aa5fd3fdd3d8208cd7587df0bb19fb6925c4ea16a76dd025aedc1f64d6a6309 przegladarka/biblioteka/wasm/vision_wasm_internal.js https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm/vision_wasm_internal.js
@@ -40,6 +42,8 @@ fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1 modele/hand_lan
 c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234 przegladarka/biblioteka/ort/ort.wasm.min.mjs https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs
 30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3 przegladarka/biblioteka/ort/ort-wasm-simd-threaded.mjs https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs
 4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d przegladarka/biblioteka/ort/ort-wasm-simd-threaded.wasm https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm
+7afefaef2bda9fd3650c0e177bd0f2903a2afbd5dc70cda763932e3c997e3a88 przegladarka/biblioteka/fonty/signika-latin-full-normal.woff2 https://cdn.jsdelivr.net/npm/@fontsource-variable/signika@5.3.0/files/signika-latin-full-normal.woff2
+2130e813731fdf5de4f3310bd90f0051cf618660051930a70ebc59cacc1fa2a9 przegladarka/biblioteka/fonty/signika-latin-ext-full-normal.woff2 https://cdn.jsdelivr.net/npm/@fontsource-variable/signika@5.3.0/files/signika-latin-ext-full-normal.woff2
 "
 
 sha_ok() {  # sha_ok <oczekiwana suma> <plik>

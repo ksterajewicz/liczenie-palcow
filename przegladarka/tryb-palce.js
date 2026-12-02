@@ -32,22 +32,35 @@
  *      tak samo w Pythonie). Na ekranie obraz i punkty odwraca CSS, dlatego punkty z odwróconej
  *      klatki są rysowane z x → 1 − x.
  *   7. (2026-12-02) Kod przeniesiony z aplikacja.js do modułu trybu (kamera i pętla klatek zostały
- *      w aplikacja.js); model wczytuje się dopiero przy pierwszym wejściu w tryb.
+ *      w aplikacja.js); model wczytuje się dopiero przy pierwszym wejściu w tryb. Rysunek dłoni
+ *      w kolorach strony: jasne linie zamiast zielonych i czerwonych, a czubki palców policzonych
+ *      jako wyprostowane są zaznaczone żółtym krążkiem (ta sama reguła fingersUp, która liczy).
+ *      Gdy przez chwilę nie widać dłoni, obok zera pojawia się podpowiedź.
  *   Telemetria: biblioteka 1.2.3 wysyła co 60 s metryki użycia do odml.pa.googleapis.com
  *   (README pakietu, „Privacy Notice”); blokuje to Content-Security-Policy w index.html
  *   (connect-src 'self'), bez zmian w samej bibliotece.
  */
-import { CountSmoother, countFingers } from "./liczenie.js";
+import { CountSmoother, TIP_IDS, countFingers, fingersUp } from "./liczenie.js";
 
 const LIBRARY_URL = "./biblioteka/vision_bundle.mjs";
 const WASM_DIR = new URL("./biblioteka/wasm", import.meta.url).href;
 const MODEL_URL = "./modele/hand_landmarker.task";
+const HINT_DELAY_MS = 1500; // tyle bez dłoni w kadrze, zanim pojawi się podpowiedź
+
+// kolory rysunku dłoni — te same co w styl.css (--atrament, --granat, --zolty)
+const LINE_COLOR = "#f4f1e6";
+const HALO_COLOR = "rgba(16, 28, 56, 0.55)";
+const RAISED_COLOR = "#e9c452";
+const OUTLINE_COLOR = "#101c38";
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
 export function createMode({ video, overlay, readout }) {
   let handLandmarker;
   let drawingUtils;
   let HandLandmarkerClass;
   let smoother = new CountSmoother(5);
   let lastTimestampMs = 0;
+  let lastHandSeen = 0;
   let frames = 0;
   // klatka w odbiciu lustrzanym — na niej liczy detektor (pkt 6 nagłówka)
   const mirrorCanvas = document.createElement("canvas");
@@ -60,13 +73,19 @@ export function createMode({ video, overlay, readout }) {
   element.setAttribute("aria-label", "Liczba palców");
   const tile = document.createElement("span");
   tile.className = "kafel";
-  element.append(tile);
+  const hint = document.createElement("span");
+  hint.className = "podpowiedz";
+  hint.textContent = "Pokaż dłoń palcami do góry";
+  element.append(tile, hint);
   readout.append(element);
 
-  function showCount(value) {
-    if (element.dataset.liczba !== String(value)) {
-      tile.textContent = String(value);
-      element.dataset.liczba = String(value);
+  function showCount(value, animate = true) {
+    if (element.dataset.liczba === String(value)) return;
+    tile.textContent = String(value);
+    element.dataset.liczba = String(value);
+    // krótkie „kliknięcie” kafla pokazuje, że liczba się zmieniła (wyłączone, gdy system prosi o mniej ruchu)
+    if (animate && !reducedMotion.matches) {
+      tile.animate([{ transform: "scale(0.93)" }, { transform: "scale(1)" }], { duration: 160, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
     }
   }
 
@@ -89,11 +108,28 @@ export function createMode({ video, overlay, readout }) {
       overlay.height = height;
     }
     ctx.clearRect(0, 0, width, height);
+    // grubości w pikselach ekranu, niezależnie od tego, jak bardzo obraz jest zmniejszony w oknie
+    const unit = overlay.clientWidth > 0 ? width / overlay.clientWidth : 1;
     for (const hand of hands) {
       // punkty są z odwróconej klatki, a CSS odwraca warstwę jeszcze raz → x z powrotem
       const landmarks = hand.map((p) => ({ ...p, x: 1 - p.x }));
-      drawingUtils.drawConnectors(landmarks, HandLandmarkerClass.HAND_CONNECTIONS, { color: "#00FF00", lineWidth: 5 });
-      drawingUtils.drawLandmarks(landmarks, { color: "#FF0000", lineWidth: 2 });
+      const connections = HandLandmarkerClass.HAND_CONNECTIONS;
+      drawingUtils.drawConnectors(landmarks, connections, { color: HALO_COLOR, lineWidth: 7 * unit });
+      drawingUtils.drawConnectors(landmarks, connections, { color: LINE_COLOR, lineWidth: 3 * unit });
+      drawingUtils.drawLandmarks(landmarks, {
+        color: OUTLINE_COLOR,
+        fillColor: LINE_COLOR,
+        lineWidth: 1.5 * unit,
+        radius: 3.5 * unit,
+      });
+      const raised = fingersUp(hand, width, height);
+      const tips = TIP_IDS.filter((_, finger) => raised[finger] === 1).map((id) => landmarks[id]);
+      drawingUtils.drawLandmarks(tips, {
+        color: OUTLINE_COLOR,
+        fillColor: RAISED_COLOR,
+        lineWidth: 2.5 * unit,
+        radius: 9 * unit,
+      });
     }
   }
 
@@ -129,9 +165,11 @@ export function createMode({ video, overlay, readout }) {
     start() {
       smoother = new CountSmoother(5);
       frames = 0;
+      lastHandSeen = performance.now();
       element.dataset.klatki = "0";
       element.dataset.dlonie = "0";
-      showCount(0);
+      delete element.dataset.pusto;
+      showCount(0, false);
       element.hidden = false;
     },
 
@@ -146,15 +184,18 @@ export function createMode({ video, overlay, readout }) {
       const hands = result.landmarks ?? [];
       const width = video.videoWidth;
       const height = video.videoHeight;
-      return { hands, count: countFingers(hands, width, height), width, height };
+      return { hands, count: countFingers(hands, width, height), width, height, now };
     },
 
-    show({ hands, count, width, height }) {
+    show({ hands, count, width, height, now }) {
       drawHands(hands, width, height);
       showCount(smoother.push(count));
       frames += 1;
       element.dataset.klatki = String(frames);
       element.dataset.dlonie = String(hands.length);
+      if (hands.length > 0) lastHandSeen = now;
+      if (now - lastHandSeen >= HINT_DELAY_MS) element.dataset.pusto = "";
+      else delete element.dataset.pusto;
     },
   };
 }

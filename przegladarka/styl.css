@@ -1,48 +1,118 @@
-/* Ekran: obraz z kamery na całe okno (proporcje zachowane), w lewym górnym rogu obrazu przełącznik trybów,
-   w lewym dolnym odczyt aktywnego trybu: liczba palców albo nazwa miny z procentem. */
-:root {
-  --tlo: #111111;
-  --plytka: rgba(17, 17, 17, 0.72);
-  --tekst: #2f3437;
-  --tekst-drugi: #787774;
-  --karta: #f7f6f3;
-  --linia: #eaeaea;
-  font-family: "SF Pro Display", "Geist Sans", "Helvetica Neue", "Switzer", "DejaVu Sans", sans-serif;
+/*
+ * Szata graficzna: „tablice informacyjne”.
+ * Ekran czyta się z odległości (ktoś stoi przed laptopem i pokazuje dłoń albo minę), więc napisy są
+ * zbudowane jak oznakowanie: pełne, nieprzezroczyste tablice czytelne na każdym tle, krój pisma
+ * Signika (projekt Anny Giedryś, zrobiony do oznakowań i czytania z daleka, cyfry równej szerokości;
+ * licencja OFL 1.1 — tekst: LICENSE-signika.txt) i jedna zasada koloru:
+ *   granatowa tablica = słowa i przyciski, żółty kafel = to, co program właśnie zmierzył
+ *   (liczba palców, procent pewności). Żółty nie pojawia się nigdzie indziej poza obrysem fokusu
+ *   i znacznikami policzonych palców na obrazie.
+ * Obraz z kamery jest jedynym źródłem pozostałych kolorów.
+ */
+
+/* Krój pobiera uruchom-przegladarka.sh (przypięta wersja, suma SHA-256); dwa pliki = dwa zakresy znaków. */
+@font-face {
+  font-family: "Signika";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("biblioteka/fonty/signika-latin-ext-full-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-* { box-sizing: border-box; }
+@font-face {
+  font-family: "Signika";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("biblioteka/fonty/signika-latin-full-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
-html, body {
+:root {
+  /* kolory */
+  --scena: #0a1020; /* tło okna, widoczne jako pasy wokół obrazu */
+  --granat: #13294b; /* tablice */
+  --granat-jasny: #1d3a66; /* przycisk pod kursorem */
+  --atrament: #f4f1e6; /* napisy na tablicach */
+  --cichy: #aab5cf; /* napisy drugiego planu */
+  --zolty: #e9c452; /* kafel z odczytem */
+  --na-zoltym: #101c38; /* napis na kaflu i na jasnym przycisku */
+
+  /* kształt: tablica ma promień 14 px, wszystko w jej środku 8 px (14 − 6 px marginesu tablicy) */
+  --promien: 14px;
+  --promien-wewn: 8px;
+  --margines-tablicy: 6px;
+
+  /* wymiary liczone od mniejszego boku okna, żeby odczyt rósł razem z obrazem */
+  --odstep: clamp(10px, 2.2vmin, 24px); /* tablica od krawędzi obrazu */
+  --kafel-bok: clamp(76px, 24vmin, 230px); /* kafel z liczbą palców */
+  --emocja-pismo: clamp(25px, 7.4vmin, 70px); /* nazwa miny */
+  --przelacznik-wys: 46px;
+  --pas-gorny: 0px; /* miejsce nad i pod obrazem w układzie pionowym (niżej) */
+  --pas-dolny: 0px;
+
+  /* warstwy */
+  --warstwa-tablic: 1;
+  --warstwa-komunikatu: 2;
+
+  color-scheme: dark;
+  font-family: "Signika", "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
   margin: 0;
   height: 100%;
-  background: var(--tlo);
   overflow: hidden;
+  background: var(--scena);
+  color: var(--atrament);
 }
 
+/* Scena = całe okno. Ramka ma proporcje obrazu z kamery (--proporcje ustawia aplikacja.js) i mieści się
+   w oknie; dopóki kamery nie ma, ramka zajmuje całą scenę, żeby komunikat miał miejsce. */
 #scena {
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
+  padding-block: var(--pas-gorny) var(--pas-dolny);
 }
 
-/* Ramka ma proporcje obrazu z kamery (--proporcje ustawia aplikacja.js) i mieści się w oknie. */
 #ramka {
   --proporcje: 1.7778;
   position: relative;
-  width: min(100vw, calc(100vh * var(--proporcje)));
-  aspect-ratio: var(--proporcje);
-  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
 }
 
-/* Odbicie lustrzane obrazu i punktów dłoni; liczba (poza #obraz) nie jest odwracana. */
+body[data-kamera] #ramka {
+  width: min(100vw, calc((100dvh - var(--pas-gorny) - var(--pas-dolny)) * var(--proporcje)));
+  height: auto;
+  aspect-ratio: var(--proporcje);
+}
+
+/* Odbicie lustrzane obrazu i rysunku na nim; tablice (poza #obraz) nie są odwracane. */
 #obraz {
   position: absolute;
   inset: 0;
   transform: scaleX(-1);
+  visibility: hidden;
 }
 
-#kamera, #punkty {
+body[data-kamera] #obraz {
+  visibility: visible;
+}
+
+#kamera,
+#punkty {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -50,41 +120,88 @@ html, body {
   object-fit: contain;
 }
 
-/* Przełącznik trybów: dwa przyciski na ciemnej płytce; wybrany jest jasny. */
+/* ---------- tablica: wspólna budowa wszystkich napisów ---------- */
+
+.tablica {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  max-width: 100%;
+  padding: var(--margines-tablicy);
+  border-radius: var(--promien);
+  background: var(--granat);
+  color: var(--atrament);
+  /* oś GRAD kroju: cieńsza odmiana dla jasnych liter na ciemnym tle (jasne litery optycznie grubieją) */
+  font-variation-settings: "GRAD" -30;
+}
+
+.tablica[hidden] {
+  display: none;
+}
+
+.kafel {
+  display: grid;
+  place-items: center;
+  border-radius: var(--promien-wewn);
+  background: var(--zolty);
+  color: var(--na-zoltym);
+  font-variation-settings: "GRAD" 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.kafel[hidden] {
+  display: none;
+}
+
+/* ---------- przełącznik trybów (lewy górny róg obrazu) ---------- */
+
 #tryby {
   position: absolute;
-  left: clamp(8px, 2vmin, 24px);
-  top: clamp(8px, 2vmin, 24px);
-  z-index: 1;
+  left: var(--odstep);
+  top: var(--odstep);
+  z-index: var(--warstwa-tablic);
   display: flex;
   gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--plytka);
+  height: var(--przelacznik-wys);
+  padding: 5px;
+  border-radius: var(--promien);
+  background: var(--granat);
+  font-variation-settings: "GRAD" -30;
 }
 
 #tryby button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px 8px 8px;
+  margin: 0;
+  padding: 0 14px 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--promien-wewn);
   background: transparent;
-  color: #ffffff;
+  color: var(--cichy);
   font: inherit;
   font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+#tryby button:hover {
+  background: var(--granat-jasny);
+  color: var(--atrament);
 }
 
 #tryby button[aria-pressed="true"] {
-  background: var(--karta);
-  color: var(--tekst);
+  background: var(--atrament);
+  color: var(--na-zoltym);
+  font-variation-settings: "GRAD" 0;
 }
 
-#tryby button:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 2px;
+#tryby button:active {
+  transform: translateY(1px);
 }
 
 #tryby kbd {
@@ -92,102 +209,245 @@ html, body {
   place-items: center;
   width: 22px;
   height: 22px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
   font: inherit;
   font-size: 13px;
+  opacity: 0.8;
 }
 
-/* Odczyt aktywnego trybu w lewym dolnym rogu obrazu. */
+/* ---------- odczyt aktywnego trybu (lewy dolny róg obrazu) ---------- */
+
 #odczyt {
   position: absolute;
-  left: clamp(8px, 2vmin, 24px);
-  bottom: clamp(8px, 2vmin, 24px);
-  z-index: 1;
-  max-width: calc(100% - 2 * clamp(8px, 2vmin, 24px));
+  left: var(--odstep);
+  bottom: var(--odstep);
+  z-index: var(--warstwa-tablic);
+  max-width: calc(100% - 2 * var(--odstep));
 }
 
-.tablica {
-  display: flex;
-  align-items: center;
-  width: max-content;
-  max-width: 100%;
-  border-radius: 12px;
-  background: var(--plytka);
-  color: #ffffff;
-  font-weight: 700;
+/* tryb Palce: kafel z liczbą; gdy dłoni nie widać, kafel gaśnie, a obok jest podpowiedź */
+#liczba .kafel {
+  min-width: var(--kafel-bok);
+  height: var(--kafel-bok);
+  padding-inline: 0.1em;
+  font-size: calc(var(--kafel-bok) * 0.82);
   line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
 }
 
-.tablica[hidden],
-.kafel[hidden] {
+#liczba .podpowiedz {
   display: none;
+  align-self: center;
+  max-width: 9.5em;
+  padding: 0 0.9em 0 0.8em;
+  font-size: clamp(15px, 2.7vmin, 23px);
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
-#liczba {
-  justify-content: center;
-  min-width: 1.3em;
-  padding: 0.04em 0.22em 0.08em;
-  font-size: clamp(64px, 22vmin, 240px);
+#liczba[data-pusto] .podpowiedz {
+  display: block;
 }
 
+#liczba[data-pusto] .kafel {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--cichy);
+  color: var(--cichy);
+}
+
+/* tryb Emocje: nazwa miny na tablicy, procent na kaflu; bez twarzy sam cichy napis */
 #emocja {
-  padding: 0.25em 0.4em 0.3em;
-  font-size: clamp(24px, 7vmin, 72px);
+  font-size: var(--emocja-pismo);
+}
+
+#emocja .nazwa {
+  display: grid;
+  place-items: center start;
+  padding: 0 0.42em 0.03em 0.34em;
+  font-weight: 600;
+  line-height: 1.5;
   letter-spacing: -0.01em;
-  white-space: pre;
+  white-space: nowrap;
 }
 
-#emocja .lacznik[hidden] {
-  display: none;
+/* łącznik „ · ” zostaje w tekście (czytniki ekranu, kopiowanie), na ekranie zastępuje go granica kafla */
+#emocja .lacznik {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
+#emocja .kafel {
+  min-width: 2.65em;
+  padding: 0 0.2em;
+  font-size: 0.9em;
+}
+
+#emocja[data-emocja=""] .nazwa {
+  color: var(--cichy);
+  font-weight: 500;
+}
+
+/* wczytywanie modelu trybu: tablica w miejscu odczytu */
 #ladowanie {
-  padding: 0.6em 0.8em;
-  font-size: clamp(16px, 3vmin, 24px);
-  font-weight: 400;
-  letter-spacing: 0;
+  position: relative;
+  overflow: hidden;
+  font-size: clamp(17px, 3vmin, 24px);
+  font-weight: 500;
+}
+
+#ladowanie .napis {
+  padding: 0.55em 0.8em 0.6em 0.7em;
 }
 
 #ladowanie .napis::after {
   content: "…";
 }
 
+
+/* ---------- komunikat (start, błędy kamery, brak plików) ---------- */
+
 #komunikat {
-  grid-area: 1 / 1;
-  z-index: 2;
-  max-width: min(36em, calc(100vw - 32px));
-  padding: 24px 28px;
-  border: 1px solid var(--linia);
-  border-radius: 8px;
-  background: var(--karta);
-  color: var(--tekst);
+  position: absolute;
+  left: var(--odstep);
+  bottom: var(--odstep);
+  z-index: var(--warstwa-komunikatu);
+  display: block;
+  width: auto;
+  max-width: min(35em, calc(100% - 2 * var(--odstep)));
+  max-height: calc(100% - var(--przelacznik-wys) - 3 * var(--odstep));
+  overflow: auto;
+  padding: 20px 24px 24px;
   font-size: 17px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
-#komunikat[hidden] { display: none; }
+#komunikat[hidden] {
+  display: none;
+}
 
 #komunikat h1 {
-  margin: 0 0 8px;
-  font-size: 22px;
-  line-height: 1.25;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
-#komunikat p { margin: 8px 0 0; }
-#komunikat p + p { color: var(--tekst-drugi); }
-#komunikat ol { margin: 8px 0 0; padding-left: 1.4em; }
+#komunikat p,
+#komunikat ol {
+  margin: 10px 0 0;
+}
+
+#komunikat ol {
+  padding-left: 1.4em;
+}
+
+#komunikat li + li {
+  margin-top: 4px;
+}
+
+#komunikat ol + p {
+  color: var(--cichy);
+}
 
 #komunikat button {
-  margin-top: 16px;
-  padding: 10px 16px;
+  margin: 18px 0 0;
+  padding: 11px 18px 12px;
   border: 0;
-  border-radius: 6px;
-  background: #111111;
-  color: #ffffff;
+  border-radius: var(--promien-wewn);
+  background: var(--atrament);
+  color: var(--na-zoltym);
   font: inherit;
+  font-variation-settings: "GRAD" 0;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
+  transition: background-color 140ms ease-out;
+}
+
+#komunikat button:hover {
+  background: #ffffff;
+}
+
+#komunikat button:active {
+  transform: translateY(1px);
+}
+
+/* fokus z klawiatury: żółty obrys odsunięty od przycisku, widoczny na granacie i na obrazie */
+button:focus-visible {
+  outline: 3px solid var(--zolty);
+  outline-offset: 2px;
+}
+
+/* ---------- okno wyższe niż szersze: tablice nad i pod obrazem zamiast na nim ---------- */
+
+@media (max-aspect-ratio: 1/1) {
+  body[data-kamera] {
+    --pas-gorny: calc(var(--przelacznik-wys) + 2 * var(--odstep));
+    --pas-dolny: calc(var(--kafel-bok) + 2 * var(--margines-tablicy) + 2 * var(--odstep));
+  }
+
+  body[data-kamera] #tryby {
+    top: auto;
+    bottom: calc(100% + var(--odstep));
+  }
+
+  body[data-kamera] #odczyt {
+    top: calc(100% + var(--odstep));
+    bottom: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  #tryby button {
+    font-size: 16px;
+  }
+
+  #komunikat {
+    padding: 16px 18px 20px;
+    font-size: 16px;
+  }
+
+  #komunikat h1 {
+    font-size: 21px;
+  }
+}
+
+/* ---------- ruch: tylko jako odpowiedź na zmianę stanu, wyłączany na życzenie systemu ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* pasek pod napisem „Wczytuję…”: znak, że strona pracuje (bez ruchu zostaje sam napis) */
+  #ladowanie::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: var(--zolty);
+    transform-origin: left;
+    animation: postep 1.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes postep {
+    from {
+      transform: translateX(0) scaleX(0.35);
+    }
+
+    to {
+      transform: translateX(65%) scaleX(0.35);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
