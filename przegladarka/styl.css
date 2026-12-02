@@ -1,4 +1,5 @@
-/* Ekran: obraz z kamery na całe okno (proporcje zachowane) i duża liczba w lewym dolnym rogu obrazu. */
+/* Ekran: obraz z kamery na całe okno (proporcje zachowane), w lewym górnym rogu obrazu przełącznik trybów,
+   w lewym dolnym odczyt aktywnego trybu: liczba palców albo nazwa miny z procentem. */
 :root {
   --tlo: #111111;
   --plytka: rgba(17, 17, 17, 0.72);
@@ -49,22 +50,109 @@ html, body {
   object-fit: contain;
 }
 
-#liczba {
+/* Przełącznik trybów: dwa przyciski na ciemnej płytce; wybrany jest jasny. */
+#tryby {
+  position: absolute;
+  left: clamp(8px, 2vmin, 24px);
+  top: clamp(8px, 2vmin, 24px);
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--plytka);
+}
+
+#tryby button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+#tryby button[aria-pressed="true"] {
+  background: var(--karta);
+  color: var(--tekst);
+}
+
+#tryby button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+#tryby kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Odczyt aktywnego trybu w lewym dolnym rogu obrazu. */
+#odczyt {
   position: absolute;
   left: clamp(8px, 2vmin, 24px);
   bottom: clamp(8px, 2vmin, 24px);
   z-index: 1;
-  min-width: 1.3em;
-  padding: 0.04em 0.22em 0.08em;
+  max-width: calc(100% - 2 * clamp(8px, 2vmin, 24px));
+}
+
+.tablica {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
   border-radius: 12px;
   background: var(--plytka);
   color: #ffffff;
-  font-size: clamp(64px, 22vmin, 240px);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
-  text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.tablica[hidden],
+.kafel[hidden] {
+  display: none;
+}
+
+#liczba {
+  justify-content: center;
+  min-width: 1.3em;
+  padding: 0.04em 0.22em 0.08em;
+  font-size: clamp(64px, 22vmin, 240px);
+}
+
+#emocja {
+  padding: 0.25em 0.4em 0.3em;
+  font-size: clamp(24px, 7vmin, 72px);
+  letter-spacing: -0.01em;
+  white-space: pre;
+}
+
+#emocja .lacznik[hidden] {
+  display: none;
+}
+
+#ladowanie {
+  padding: 0.6em 0.8em;
+  font-size: clamp(16px, 3vmin, 24px);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+#ladowanie .napis::after {
+  content: "…";
 }
 
 #komunikat {
@@ -91,3 +179,15 @@ html, body {
 
 #komunikat p { margin: 8px 0 0; }
 #komunikat p + p { color: var(--tekst-drugi); }
+#komunikat ol { margin: 8px 0 0; padding-left: 1.4em; }
+
+#komunikat button {
+  margin-top: 16px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #111111;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}

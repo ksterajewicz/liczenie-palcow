@@ -1,15 +1,20 @@
-# Liczenie palców
+# Liczenie palców i rozpoznawanie emocji z kamery
 
-Program pokazuje obraz z kamery (jak w lustrze) i w **lewym dolnym rogu** dużą liczbę:
-ile palców ktoś pokazuje przed kamerą — wyprostowane palce wszystkich widocznych dłoni,
-najwyżej dwóch, czyli 0–10. Gdy nie ma dłoni, pokazuje `0`.
+Program pokazuje obraz z kamery (jak w lustrze) i w **lewym dolnym rogu** to, co na nim rozpoznał.
+Ma dwa tryby, przełączane na ekranie:
 
-Dłonie wykrywa gotowy model Google **MediaPipe Hand Landmarker** — nic tu nie jest trenowane.
-Są dwie wersje z tą samą regułą liczenia:
+- **Palce** — duża liczba: ile palców ktoś pokazuje przed kamerą (wyprostowane palce wszystkich
+  widocznych dłoni, najwyżej dwóch, czyli 0–10; gdy nie ma dłoni, `0`);
+- **Emocje** — nazwa miny rozpoznanej na twarzy i procent pewności, np. `Radość · 87%`
+  (gdy nie widać twarzy: `Brak twarzy`).
 
-- **w przeglądarce** (zalecana): mały serwer na `localhost` i strona w Brave/Chromium/Firefoksie —
-  opis niżej;
-- **w Pythonie** (okno OpenCV) — druga droga, opisana dalej.
+Wszystko liczą gotowe, otwarte modele — nic tu nie jest trenowane: dłonie wykrywa Google
+**MediaPipe Hand Landmarker**, twarz detektor **YuNet**, a minę model **MobileFaceNet** z OpenCV Zoo.
+Program ma dwie wersje:
+
+- **w przeglądarce** (zalecana, oba tryby): mały serwer na `localhost` i strona
+  w Brave/Chromium/Firefoksie — opis niżej;
+- **w Pythonie** (okno OpenCV, tylko liczenie palców) — druga droga, opisana dalej.
 
 ## Instalacja i uruchomienie — wersja w przeglądarce (laptop: Arch Linux + Brave)
 
@@ -63,13 +68,24 @@ a liczba palców — w lewym dolnym rogu.
 Obraz z kamery **nie opuszcza przeglądarki**: rozpoznawanie dłoni działa na laptopie,
 a strona ma zablokowane połączenia z czymkolwiek poza `localhost` (patrz „Prywatność”).
 
-### 4. Jak pokazywać palce
+### 4. Tryby i przełączanie
+
+W lewym górnym rogu obrazu są dwa przyciski: **Palce** i **Emocje**. Tryb zmienia kliknięcie
+przycisku albo klawisz **1** (Palce) lub **2** (Emocje); do przycisków można też dojść klawiszem Tab
+i wybrać Enterem. Przełączenie nie przeładowuje strony i nie pyta ponownie o kamerę.
+
+- Naraz pracuje tylko model wybranego trybu; drugi czeka zatrzymany.
+- Model trybu wczytuje się przy pierwszym wejściu w ten tryb (w lewym dolnym rogu widać wtedy
+  „Wczytuję model…”), potem przełączanie jest natychmiastowe.
+- Przeglądarka pamięta ostatnio wybrany tryb i od niego zaczyna następnym razem.
+
+### 5. Jak pokazywać palce
 
 Dłoń **palcami do góry**, wnętrzem albo grzbietem do kamery, cała w kadrze, w dobrym świetle,
 ok. 0,5–1,5 m od kamery. Na dłoniach rysują się zielone linie i czerwone punkty — to, co
 widzi model. Liczba zmienia się po ok. 3 klatkach (wygładzanie, żeby nie migotała).
 
-### 5. Zatrzymanie
+### 6. Zatrzymanie
 
 Zamknij kartę i w terminalu, w którym działa skrypt, naciśnij **Ctrl+C**
 (skrypt wypisze `Zatrzymano.`).
@@ -86,12 +102,12 @@ git pull
 
 | Objaw | Co zrobić |
 |---|---|
-| Na stronie „**Kamera jest zajęta**” | Kamery używa inny program albo inna karta (wideorozmowa, OBS, wersja w Pythonie). Zamknij go i odśwież stronę (F5). Kto trzyma kamerę: `fuser -v /dev/video*` (pakiet `psmisc`). |
-| „**Dostęp do kamery jest zablokowany**” | Brave zapamiętał odmowę. Kliknij ikonę po lewej stronie paska adresu (kłódka albo przekreślona kamera) → Kamera → Zezwalaj → F5. Albo wpisz `brave://settings/content/camera` (w Chromium: `chrome://settings/content/camera`), usuń `http://localhost:8765` z listy „Nie zezwalaj” i odśwież stronę. Na tej samej stronie ustawień domyślne zachowanie nie może blokować wszystkich witryn. |
-| „**Nie znaleziono kamery**” | Sprawdź, czy kamera nie jest wyłączona przełącznikiem / klawiszem Fn albo zasłonką; `ls /dev/video*` powinno coś pokazać. Potem F5. |
+| Na stronie „**Kamera jest zajęta**” | Kamery używa inny program albo inna karta (wideorozmowa, OBS, wersja w Pythonie). Zamknij go i wybierz na stronie „Spróbuj ponownie”. Kto trzyma kamerę: `fuser -v /dev/video*` (pakiet `psmisc`). |
+| „**Dostęp do kamery jest zablokowany**” | Brave zapamiętał odmowę. Kliknij ikonę po lewej stronie paska adresu (kłódka albo przekreślona kamera) → Kamera → Zezwalaj, potem na stronie „Spróbuj ponownie”. Albo wpisz `brave://settings/content/camera` (w Chromium: `chrome://settings/content/camera`), usuń `http://localhost:8765` z listy „Nie zezwalaj” i wróć na stronę. Na tej samej stronie ustawień domyślne zachowanie nie może blokować wszystkich witryn. |
+| „**Nie znaleziono kamery**” | Sprawdź, czy kamera nie jest wyłączona przełącznikiem / klawiszem Fn albo zasłonką; `ls /dev/video*` powinno coś pokazać. Potem „Spróbuj ponownie”. |
 | Obraz czarny albo zastygły | Brave mógł wybrać inną kamerę: ikona kamery w pasku adresu albo `brave://settings/content/camera` → wybierz kamerę wbudowaną → F5. Sprawdź, czy kamera działa w innym programie. |
 | Liczba stoi na `0`, choć dłoń jest w kadrze | Za ciemno, dłoń za daleko, bokiem albo palcami w dół. Jeśli na dłoni nie rysują się linie — model jej nie widzi. |
-| „**Brak plików biblioteki albo modelu**” | Strona została otwarta z pliku albo innym serwerem. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. |
+| „**Brak plików trybu Palce**” albo „**…trybu Emocje**” | Strona została otwarta z pliku albo innym serwerem, albo pliki tego trybu nie zostały pobrane. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. Drugi tryb działa niezależnie. |
 | „**Kamera działa tylko pod adresem localhost**” | Strona otwarta przez adres IP. Przeglądarki dają kamerę tylko pod `localhost` / `127.0.0.1` (albo https) — użyj adresu ze skryptu albo tunelu SSH (wariant B). |
 | Brak internetu przy pierwszym uruchomieniu | Skrypt pisze „Nie udało się pobrać …” i kończy się. Niedokończony plik jest usuwany — po podłączeniu internetu uruchom skrypt jeszcze raz. |
 | „Pobrany plik … ma inną sumę SHA-256” | Plik na serwerze źródłowym nie jest tym, który sprawdzono — program go nie użyje. Nie obchodź tego; zgłoś. |
@@ -216,9 +232,11 @@ node --test testy/                              # logika JS wersji w przeglądar
 | Plik | Co to |
 |---|---|
 | `uruchom-przegladarka.sh` | pobranie plików (adresy i sumy SHA-256 w skrypcie) + serwer na `127.0.0.1` |
-| `przegladarka/index.html`, `styl.css` | strona: obraz z kamery i liczba w lewym dolnym rogu |
-| `przegladarka/aplikacja.js` | kamera, MediaPipe, rysowanie dłoni — przykład MediaPipe dla web (zmiany w nagłówku) |
+| `przegladarka/index.html`, `styl.css` | strona: obraz z kamery, przełącznik trybów i odczyt w lewym dolnym rogu |
+| `przegladarka/aplikacja.js` | część wspólna: kamera, przełącznik trybów, komunikaty, pętla klatek; w nagłówku opis, jak dołożyć kolejny tryb |
+| `przegladarka/tryb-palce.js` | tryb Palce: MediaPipe, rysowanie dłoni — przykład MediaPipe dla web (zmiany w nagłówku) |
 | `przegladarka/liczenie.js` | liczenie palców i wygładzanie (bez przeglądarki, testowalne) |
+| `przegladarka/tryb-emocje.js` | tryb Emocje: klatka z kamery, detektor twarzy i model mimiki przez onnxruntime-web |
 | `przegladarka/emocje.js` | rozpoznawanie mimiki: odczyt wyjść detektora twarzy, wyrównanie twarzy, prawdopodobieństwa, wygładzanie (bez przeglądarki, testowalne) |
 | `uruchom.sh`, `liczenie_palcow.py`, `requirements.txt` | wersja w Pythonie |
 | `modele/hand_landmarker.task` | model dłoni (pobierany, wspólny dla obu wersji; poza gitem) |
@@ -231,7 +249,7 @@ node --test testy/                              # logika JS wersji w przeglądar
   https://github.com/google-ai-edge/mediapipe-samples-web (commit `776b1878bd972de5ec85f96a4588cba840f5a1cc`;
   dawny katalog `examples/hand_landmarker/js` w `google-ai-edge/mediapipe-samples` odsyła tam),
   Copyright 2026 The MediaPipe Authors, licencja **Apache-2.0** — tekst: `LICENSE-mediapipe.txt`.
-  Przepisany na zwykły JS i przycięty do kamery; zmiany opisuje nagłówek `przegladarka/aplikacja.js`.
+  Przepisany na zwykły JS i przycięty do kamery; zmiany opisuje nagłówek `przegladarka/tryb-palce.js`.
 - Biblioteka `@mediapipe/tasks-vision` 1.2.3 (npm, Apache-2.0) — pobierana przez skrypt
   z https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/, nie jest częścią repozytorium.
 - Model `hand_landmarker.task` — https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full
@@ -244,7 +262,7 @@ node --test testy/                              # logika JS wersji w przeglądar
   nie ma). Przykład używa detektora twarzy **YuNet** (`models/face_detection_yunet`, Copyright (c) 2020
   Shiqi Yu, licencja **MIT** — tekst: `LICENSE-yunet.txt`). Odczyt wyjść detektora i zmniejszanie obrazu
   przykład zostawia bibliotece OpenCV, więc są przeniesione z **OpenCV** 4.13.0 (Apache-2.0, ten sam tekst
-  licencji). Przepisane na JS; co zmieniono, opisuje nagłówek `przegladarka/emocje.js`.
+  licencji). Przepisane na JS; co zmieniono, opisują nagłówki `przegladarka/emocje.js` i `tryb-emocje.js`.
 - Modele mimiki (pobierane, nie są częścią repozytorium): `facial_expression_recognition_mobilefacenet_2022july.onnx`
   z https://huggingface.co/opencv/facial_expression_recognition (rewizja `b473270576eabddaacffd08adb4bed27b3fc54e6`,
   Apache-2.0; metoda „Progressive Teacher”, wg karty modelu 88,27% na zbiorze RAF-DB)
