@@ -22,3 +22,34 @@ W repozytorium są tylko dwa zdjęcia z Wikimedia Commons (`commons_cztery_palce
 (`google_*.jpg` z Pixabay i `flickr_dwie_piesci.jpg`) mają licencje, których nie potwierdzono u źródła,
 więc nie są rozpowszechniane: `.gitignore` je pomija, a test pomija przypadki, dla których brakuje pliku.
 Żeby mieć pełny zestaw lokalnie, pobierz je z adresów z tabeli do `testy/obrazy/`.
+
+
+## Zdjęcia do trybu „Emocje” (nie ma ich w repozytorium)
+
+Siedem zdjęć twarzy z Wikimedia Commons, po jednym na każdą minę rozpoznawaną przez model. Służą do
+wyliczenia wzorca `testy/emocje/wzorzec.json` (`testy/zapisz_emocje.py`) i do prób w przeglądarce ze sztuczną
+kamerą. **W repozytorium są tylko liczby z wzorca — samych zdjęć nie ma** (licencja zdjęcia to jedno,
+a prawo do wizerunku osoby na zdjęciu to drugie). Pobrane 2026-12-02 jako pliki oryginalne; SHA-1 każdego
+zgadzało się z podanym przez API Commons, a SHA-256 poniżej sprawdza skrypt wzorca.
+
+| Zapisz jako | Mina na zdjęciu | Strona zdjęcia | Autor | Licencja | SHA-256 oryginału |
+|---|---|---|---|---|---|
+| `angry.jpg` | złość | https://commons.wikimedia.org/wiki/File:Angry_man.jpg | Emery Way (Flickr) | CC BY 2.0 | `52f81df3da796f675896ef503cfd60ec3d0906d35357a85df6e65c6cccb64136` |
+| `disgust.jpg` | wstręt | https://commons.wikimedia.org/wiki/File:Disgust1.jpg | Sonya (kiwisonya, Flickr) | CC BY 2.0 | `21261fa6d4b6eebb139067475f16c95c40da40c4e6bcec985fca73667f9a6739` |
+| `fearful.jpg` | strach | https://commons.wikimedia.org/wiki/File:Experiments_in_physiology._Facial_expressions;_Fear_Wellcome_L0040111.jpg | Guillaume-Benjamin-Amand Duchenne de Boulogne / Wellcome Collection | CC BY 4.0 | `a4837894b098482792ec09293a9aa0628caf90503104840e9aa709f2f18ea0ba` |
+| `happy.jpg` | radość | https://commons.wikimedia.org/wiki/File:Just_a_Happy_Woman_taking_a_selfie.jpg | Kimberlydiego44 | CC BY 4.0 | `9064c2a27aa6a05451e211023b4a1464c9e49c3b3e9621473225b3c84b46b722` |
+| `neutral.jpg` | neutralna | https://commons.wikimedia.org/wiki/File:Mikko_Hypp%C3%B6nen_-_2021_(cropped).jpg | Ville Erkkilä | CC BY-SA 4.0 | `ec0717bd2551daa06d4097c9a12cbfd0cc027c1ca6d78275fceb974c7adcd0d9` |
+| `sad.jpg` | smutek | https://commons.wikimedia.org/wiki/File:Young_man_experiencing_immense_sadness.jpg | Ananian | CC BY-SA 3.0 | `d3c06e56b23a3196e488eb0c0a77475fe20d50df378c53a134f32dcdd95b453d` |
+| `surprised.jpg` | zaskoczenie | https://commons.wikimedia.org/wiki/File:Beauty_Girl_Surprise.jpg | Paul Duke (Flickr) | CC BY-SA 2.0 | `f85871c9edda05af73db493fd5c6e78db5a3d77a6eaf62db410d7adcd78cd82a` |
+
+Licencje: CC BY 2.0 https://creativecommons.org/licenses/by/2.0, CC BY 4.0 https://creativecommons.org/licenses/by/4.0,
+CC BY-SA 2.0 https://creativecommons.org/licenses/by-sa/2.0, CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0,
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0. Plik oryginalny: na stronie zdjęcia odnośnik
+„Original file” (serwer Commons ogranicza tempo pobierania — między plikami trzeba odczekać kilkanaście sekund).
+
+**Kadry testowe.** Skrypt wzorca składa z tych zdjęć kadry 1280×720 jak z kamery: szare tło (128), zdjęcie
+zmniejszone do wysokości 720 px i wstawione na środku (`cv2.resize`, `INTER_AREA`). Do tego dwa kadry bez
+własnego zdjęcia: `pusty` (samo szare tło — ma wyjść „Brak twarzy”) i `dwie_twarze` (`neutral` zmniejszone
+do 400 px po lewej, `happy` 720 px po prawej — program ma opisać większą twarz). Opis w `CASES`
+w `testy/zapisz_emocje.py`. „Mina na zdjęciu” to opis zdjęcia u źródła, nie wynik modelu: model myli się
+na trzech z siedmiu (wyniki są we wzorcu, omówienie w README).

@@ -200,6 +200,12 @@ node --test testy/                              # liczenie w JS (wersja w przegl
   że daje tę samą liczbę. Odtworzenie: `.venv/bin/python -m testy.zapisz_punkty`.
 - Zdjęcia: `testy/obrazy/`, źródła i licencje: `testy/ZRODLA.md` (cztery z nich są tylko
   lokalnie — test Pythona pomija brakujące).
+- `testy/emocje/wzorzec.json` — wzorzec dla rozpoznawania mimiki z twarzy: wyniki klas gotowego
+  przykładu OpenCV Zoo (detektor twarzy YuNet + model mimiki MobileFaceNet, uruchomione przez `cv2`)
+  na 9 kadrach testowych: surowe wyjścia detektora, twarze odczytane z nich przez
+  `cv2.FaceDetectorYN`, wyrównanie twarzy, wyjście modelu i prawdopodobieństwa. Odtworzenie:
+  `.venv/bin/python -m testy.zapisz_emocje --zoo KATALOG --zdjecia KATALOG` (opis w nagłówku
+  skryptu; zdjęć twarzy nie ma w repozytorium — autorzy, licencje i adresy są w `testy/ZRODLA.md`).
 
 ## Pliki
 
