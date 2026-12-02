@@ -23,7 +23,7 @@ Są dwie wersje z tą samą regułą liczenia:
 
 - Przeglądarka: Brave (albo Chromium, Firefox).
 - Kamera — wbudowana wystarczy.
-- Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 23 MB). Później program
+- Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 43 MB). Później program
   działa bez internetu. Node.js ani budowanie nie są potrzebne.
 
 ### 1. Pobranie programu (raz)
@@ -46,8 +46,9 @@ cd ~/liczenie-palcow
 ```
 
 - Za pierwszym razem skrypt pobiera bibliotekę MediaPipe (`@mediapipe/tasks-vision` 1.2.3)
-  i model dłoni, sprawdza ich sumy SHA-256 i zapisuje w `przegladarka/biblioteka/` oraz
-  `modele/` (poza gitem). Kolejne uruchomienia startują od razu.
+  i model dłoni oraz pliki rozpoznawania mimiki (`onnxruntime-web` 1.31.1, detektor twarzy
+  i model mimiki z OpenCV Zoo), sprawdza ich sumy SHA-256 i zapisuje w `przegladarka/biblioteka/`
+  oraz `modele/` (poza gitem). Kolejne uruchomienia startują od razu.
 - Potem wypisuje `Liczenie palców działa:  http://localhost:8765/` i otwiera ten adres
   w domyślnej przeglądarce. Jeśli się nie otworzy — wpisz adres w Brave ręcznie.
 - Serwer słucha tylko na `127.0.0.1` (nie jest widoczny w sieci).
@@ -191,7 +192,7 @@ te same liczby):
 ## Testy
 
 ```bash
-node --test testy/                              # liczenie w JS (wersja w przeglądarce), bez przeglądarki
+node --test testy/                              # logika JS wersji w przeglądarce, bez przeglądarki
 .venv/bin/python -m unittest testy.test_liczenie -v   # wersja w Pythonie na zdjęciach
 ```
 
@@ -200,10 +201,13 @@ node --test testy/                              # liczenie w JS (wersja w przegl
   że daje tę samą liczbę. Odtworzenie: `.venv/bin/python -m testy.zapisz_punkty`.
 - Zdjęcia: `testy/obrazy/`, źródła i licencje: `testy/ZRODLA.md` (cztery z nich są tylko
   lokalnie — test Pythona pomija brakujące).
-- `testy/emocje/wzorzec.json` — wzorzec dla rozpoznawania mimiki z twarzy: wyniki klas gotowego
-  przykładu OpenCV Zoo (detektor twarzy YuNet + model mimiki MobileFaceNet, uruchomione przez `cv2`)
-  na 9 kadrach testowych: surowe wyjścia detektora, twarze odczytane z nich przez
-  `cv2.FaceDetectorYN`, wyrównanie twarzy, wyjście modelu i prawdopodobieństwa. Odtworzenie:
+- `testy/emocje/wzorzec.json` — wzorzec dla rozpoznawania mimiki (`przegladarka/emocje.js`):
+  wyniki klas gotowego przykładu OpenCV Zoo (detektor twarzy YuNet + model mimiki MobileFaceNet,
+  uruchomione przez `cv2`) na 9 kadrach testowych: surowe wyjścia detektora, twarze odczytane z nich
+  przez `cv2.FaceDetectorYN`, wyrównanie twarzy, wyjście modelu i prawdopodobieństwa. Test
+  `testy/emocje.test.mjs` sprawdza, że JS z tych samych liczb dostaje to samo (odczyt wyjść
+  detektora, wybór twarzy, wyrównanie, softmax, wygładzanie) i że przygotowanie obrazu w JS daje
+  te same piksele co `cv2.resize` i `cv2.warpAffine`. Odtworzenie wzorca:
   `.venv/bin/python -m testy.zapisz_emocje --zoo KATALOG --zdjecia KATALOG` (opis w nagłówku
   skryptu; zdjęć twarzy nie ma w repozytorium — autorzy, licencje i adresy są w `testy/ZRODLA.md`).
 
@@ -215,9 +219,11 @@ node --test testy/                              # liczenie w JS (wersja w przegl
 | `przegladarka/index.html`, `styl.css` | strona: obraz z kamery i liczba w lewym dolnym rogu |
 | `przegladarka/aplikacja.js` | kamera, MediaPipe, rysowanie dłoni — przykład MediaPipe dla web (zmiany w nagłówku) |
 | `przegladarka/liczenie.js` | liczenie palców i wygładzanie (bez przeglądarki, testowalne) |
+| `przegladarka/emocje.js` | rozpoznawanie mimiki: odczyt wyjść detektora twarzy, wyrównanie twarzy, prawdopodobieństwa, wygładzanie (bez przeglądarki, testowalne) |
 | `uruchom.sh`, `liczenie_palcow.py`, `requirements.txt` | wersja w Pythonie |
 | `modele/hand_landmarker.task` | model dłoni (pobierany, wspólny dla obu wersji; poza gitem) |
-| `przegladarka/biblioteka/` | pobrana biblioteka MediaPipe (poza gitem) |
+| `modele/face_detection_yunet_2023mar.onnx`, `modele/facial_expression_recognition_mobilefacenet_2022july.onnx` | detektor twarzy i model mimiki (pobierane; poza gitem) |
+| `przegladarka/biblioteka/` | pobrane biblioteki: MediaPipe i `ort/` (onnxruntime-web) (poza gitem) |
 
 ## Pochodzenie i licencje
 
@@ -230,5 +236,21 @@ node --test testy/                              # liczenie w JS (wersja w przegl
   z https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/, nie jest częścią repozytorium.
 - Model `hand_landmarker.task` — https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full
   (Apache-2.0), pobierany, nie jest częścią repozytorium.
+- Rozpoznawanie mimiki: przykład **OpenCV Zoo** `facial_expression_recognition`
+  (https://github.com/opencv/opencv_zoo, rewizja `25f423d0e04c31a17254620e58febd7386da523b`, pliki `demo.py`
+  i `facial_fer_model.py`; Copyright (C) 2022, Shenzhen Institute of Artificial Intelligence and Robotics
+  for Society), licencja **Apache-2.0** — tekst: `LICENSE-opencv-zoo.txt` (plik `LICENSE` z katalogu
+  głównego tamtego repozytorium; README przykładu odsyła do pliku w jego katalogu, którego w tej rewizji
+  nie ma). Przykład używa detektora twarzy **YuNet** (`models/face_detection_yunet`, Copyright (c) 2020
+  Shiqi Yu, licencja **MIT** — tekst: `LICENSE-yunet.txt`). Odczyt wyjść detektora i zmniejszanie obrazu
+  przykład zostawia bibliotece OpenCV, więc są przeniesione z **OpenCV** 4.13.0 (Apache-2.0, ten sam tekst
+  licencji). Przepisane na JS; co zmieniono, opisuje nagłówek `przegladarka/emocje.js`.
+- Modele mimiki (pobierane, nie są częścią repozytorium): `facial_expression_recognition_mobilefacenet_2022july.onnx`
+  z https://huggingface.co/opencv/facial_expression_recognition (rewizja `b473270576eabddaacffd08adb4bed27b3fc54e6`,
+  Apache-2.0; metoda „Progressive Teacher”, wg karty modelu 88,27% na zbiorze RAF-DB)
+  i `face_detection_yunet_2023mar.onnx` z OpenCV Zoo (rewizja `eb9f4f2d4b79b58e5513b5d25d5f0243a8357bf4`, MIT).
+- Biblioteka `onnxruntime-web` 1.31.1 (npm, Copyright (c) Microsoft Corporation, licencja **MIT** — tekst:
+  `LICENSE-onnxruntime.txt`) — pobierana przez skrypt z https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/,
+  nie jest częścią repozytorium.
 - Wersja w Pythonie: przykład z **cvzone** (MIT, Copyright (c) 2021 Vizdx LLC) — tekst: `LICENSE-cvzone.txt`.
 - Zdjęcia testowe: `testy/ZRODLA.md`.

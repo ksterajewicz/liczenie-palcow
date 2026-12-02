@@ -3,7 +3,8 @@
 #     ./uruchom-przegladarka.sh          (port 8765)
 #     ./uruchom-przegladarka.sh 9000     (inny port)
 #     ./uruchom-przegladarka.sh --pobierz   (tylko pobierz brakujące pliki i zakończ)
-# 1. Pobiera brakujące pliki (biblioteka MediaPipe + model dłoni, ok. 23 MB) z przypiętych adresów
+# 1. Pobiera brakujące pliki (ok. 43 MB: biblioteka MediaPipe i model dłoni dla trybu „Palce”,
+#    onnxruntime-web, detektor twarzy i model mimiki dla trybu „Emocje”) z przypiętych adresów
 #    i sprawdza ich sumy SHA-256 (lista niżej). Pobieranie idzie do pliku *.czesc, a na właściwą
 #    nazwę przechodzi dopiero po zgodnej sumie — przerwane pobieranie nie zostawia złego pliku.
 # 2. Startuje lokalny serwer (python3 -m http.server) tylko na 127.0.0.1 i otwiera przeglądarkę.
@@ -21,15 +22,24 @@ case "${1:-}" in
 esac
 
 # suma SHA-256 | plik (względem katalogu programu) | przypięty adres
-# @mediapipe/tasks-vision 1.2.3 (npm, Apache-2.0) przez jsDelivr; pliki zgodne z paczką npm
-# (integrity sha512-sxJyfhbN…qWkNeQ==, sprawdzone 2026-12-01).
-# Model: Hugging Face litert-community/MediaPipe-HandLandmarker-Full (Apache-2.0), rewizja przypięta;
-# ten sam plik co modele/hand_landmarker.task wersji w Pythonie (wspólny).
+# Tryb „Palce”: @mediapipe/tasks-vision 1.2.3 (npm, Apache-2.0) przez jsDelivr; pliki zgodne z paczką npm
+# (integrity sha512-sxJyfhbN…qWkNeQ==, sprawdzone 2026-12-01). Model dłoni: Hugging Face
+# litert-community/MediaPipe-HandLandmarker-Full (Apache-2.0), rewizja przypięta; ten sam plik co
+# modele/hand_landmarker.task wersji w Pythonie (wspólny).
+# Tryb „Emocje” (sumy sprawdzone 2026-12-02): detektor twarzy YuNet 2023mar z OpenCV Zoo (MIT, rewizja
+# eb9f4f2…), model mimiki MobileFaceNet 2022july z karty opencv/facial_expression_recognition na
+# Hugging Face (Apache-2.0, rewizja b473270…), onnxruntime-web 1.31.1 (npm, MIT) przez jsDelivr —
+# tylko wariant WASM (procesor), bez plików WebGPU.
 FILES="
 fb0c02c296f44ce0cc324ba16bd646d8773eb4a7847db4019cc4d0430db7a9b5 przegladarka/biblioteka/vision_bundle.mjs https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs
 2aa5fd3fdd3d8208cd7587df0bb19fb6925c4ea16a76dd025aedc1f64d6a6309 przegladarka/biblioteka/wasm/vision_wasm_internal.js https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm/vision_wasm_internal.js
 225bc06c0f51a9cf31fea0e9e0b0243e9e01fb5ef332cc1a7fa6656dbdfdaabf przegladarka/biblioteka/wasm/vision_wasm_internal.wasm https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm/vision_wasm_internal.wasm
 fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1 modele/hand_landmarker.task https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full/resolve/74806d5014cdd5bd6ce94a80a0e4e93ae4cf2f9b/hand_landmarker.task
+8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4 modele/face_detection_yunet_2023mar.onnx https://media.githubusercontent.com/media/opencv/opencv_zoo/eb9f4f2d4b79b58e5513b5d25d5f0243a8357bf4/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+4f61307602fc089ce20488a31d4e4614e3c9753a7d6c41578c854858b183e1a9 modele/facial_expression_recognition_mobilefacenet_2022july.onnx https://huggingface.co/opencv/facial_expression_recognition/resolve/b473270576eabddaacffd08adb4bed27b3fc54e6/facial_expression_recognition_mobilefacenet_2022july.onnx
+c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234 przegladarka/biblioteka/ort/ort.wasm.min.mjs https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs
+30ed0b5cd1182ede931fea448afb567d4dc705ec957af09f108a2be5f770dac3 przegladarka/biblioteka/ort/ort-wasm-simd-threaded.mjs https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs
+4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d przegladarka/biblioteka/ort/ort-wasm-simd-threaded.wasm https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm
 "
 
 sha_ok() {  # sha_ok <oczekiwana suma> <plik>
@@ -53,7 +63,7 @@ while read -r sum rel url; do
     if ! curl -fL --progress-bar --retry 3 --connect-timeout 20 -o "$part" "$url"; then
         rm -f "$part"
         echo "Nie udało się pobrać $url" >&2
-        echo "Pierwsze uruchomienie potrzebuje internetu (ok. 23 MB). Sprawdź połączenie i uruchom ponownie." >&2
+        echo "Pierwsze uruchomienie potrzebuje internetu (ok. 43 MB). Sprawdź połączenie i uruchom ponownie." >&2
         exit 1
     fi
     if ! sha_ok "$sum" "$part"; then
@@ -64,7 +74,7 @@ while read -r sum rel url; do
     mv -f "$part" "$dest"
 done <<< "$FILES"
 
-# Strona widzi model wersji w Pythonie przez dowiązanie przegladarka/modele -> ../modele.
+# Strona widzi modele (wspólne z wersją w Pythonie) przez dowiązanie przegladarka/modele -> ../modele.
 if [ ! -e "$WEB/modele" ]; then
     ln -s ../modele "$WEB/modele"
 fi

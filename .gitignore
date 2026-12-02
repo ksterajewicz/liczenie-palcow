@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 modele/*.task
+modele/*.onnx
 modele/*.czesc
 # zdjęcia testowe o niepotwierdzonej licencji — tylko lokalnie (testy/ZRODLA.md)
 testy/obrazy/google_*.jpg
