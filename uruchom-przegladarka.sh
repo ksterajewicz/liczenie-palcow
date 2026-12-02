@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Liczenie palców w przeglądarce — uruchomienie jedną komendą:
+# Palce i emocje w przeglądarce (strona z dwoma trybami) — uruchomienie jedną komendą:
 #     ./uruchom-przegladarka.sh          (port 8765)
 #     ./uruchom-przegladarka.sh 9000     (inny port)
 #     ./uruchom-przegladarka.sh --pobierz   (tylko pobierz brakujące pliki i zakończ)
 # 1. Pobiera brakujące pliki (ok. 43 MB: biblioteka MediaPipe i model dłoni dla trybu „Palce”,
-#    onnxruntime-web, detektor twarzy i model mimiki dla trybu „Emocje”) z przypiętych adresów
+#    onnxruntime-web, detektor twarzy i model mimiki dla trybu „Emocje”, krój pisma) z przypiętych adresów
 #    i sprawdza ich sumy SHA-256 (lista niżej). Pobieranie idzie do pliku *.czesc, a na właściwą
 #    nazwę przechodzi dopiero po zgodnej sumie — przerwane pobieranie nie zostawia złego pliku.
 # 2. Startuje lokalny serwer (python3 -m http.server) tylko na 127.0.0.1 i otwiera przeglądarkę.
@@ -103,8 +103,8 @@ for _ in $(seq 50); do
     sleep 0.1
 done
 
-echo "Liczenie palców działa:  $ADDRESS"
-echo "Otwórz ten adres w przeglądarce (Brave, Chromium, Firefox) i zezwól na dostęp do kamery."
+echo "Strona działa:  $ADDRESS"
+echo "Otwórz ten adres w przeglądarce (Brave albo Chromium) i zezwól na dostęp do kamery."
 echo "Ctrl+C — zatrzymanie."
 if command -v xdg-open >/dev/null && { [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DISPLAY:-}" ]; }; then
     xdg-open "$ADDRESS" >/dev/null 2>&1 || true

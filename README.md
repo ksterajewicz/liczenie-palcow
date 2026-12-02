@@ -13,7 +13,7 @@ Wszystko liczą gotowe, otwarte modele — nic tu nie jest trenowane: dłonie wy
 Program ma dwie wersje:
 
 - **w przeglądarce** (zalecana, oba tryby): mały serwer na `localhost` i strona
-  w Brave/Chromium/Firefoksie — opis niżej;
+  w Brave albo Chromium — opis niżej;
 - **w Pythonie** (okno OpenCV, tylko liczenie palców) — druga droga, opisana dalej.
 
 ## Instalacja i uruchomienie — wersja w przeglądarce (laptop: Arch Linux + Brave)
@@ -26,7 +26,7 @@ Program ma dwie wersje:
   sudo pacman -S --needed git python curl
   ```
 
-- Przeglądarka: Brave (albo Chromium, Firefox).
+- Przeglądarka: Brave albo Chromium (w Firefoksie strona nie była sprawdzana).
 - Kamera — wbudowana wystarczy.
 - Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 43 MB). Później program
   działa bez internetu. Node.js ani budowanie nie są potrzebne.
@@ -55,7 +55,7 @@ cd ~/liczenie-palcow
   i model mimiki z OpenCV Zoo) oraz krój pisma strony (Signika), sprawdza ich sumy SHA-256
   i zapisuje w `przegladarka/biblioteka/` oraz `modele/` (poza gitem). Kolejne uruchomienia
   startują od razu.
-- Potem wypisuje `Liczenie palców działa:  http://localhost:8765/` i otwiera ten adres
+- Potem wypisuje `Strona działa:  http://localhost:8765/` i otwiera ten adres
   w domyślnej przeglądarce. Jeśli się nie otworzy — wpisz adres w Brave ręcznie.
 - Serwer słucha tylko na `127.0.0.1` (nie jest widoczny w sieci).
 - Inny port: `./uruchom-przegladarka.sh 9000` (adres wtedy `http://localhost:9000/`).
@@ -64,9 +64,9 @@ cd ~/liczenie-palcow
 
 Brave zapyta, czy `localhost:8765` może używać kamery — wybierz zezwolenie
 (np. „Zezwalaj zawsze” albo „Zezwól”). Obraz z kamery pojawi się na całym oknie,
-a liczba palców — w lewym dolnym rogu.
+a odczyt wybranego trybu — w lewym dolnym rogu.
 
-Obraz z kamery **nie opuszcza przeglądarki**: rozpoznawanie dłoni działa na laptopie,
+Obraz z kamery **nie opuszcza przeglądarki**: dłonie i twarz są rozpoznawane na laptopie,
 a strona ma zablokowane połączenia z czymkolwiek poza `localhost` (patrz „Prywatność”).
 
 ### 4. Tryby i przełączanie
@@ -88,7 +88,19 @@ a czubki palców policzonych jako wyprostowane są zaznaczone żółtymi krążk
 po ok. 3 klatkach (wygładzanie, żeby nie migotała). Gdy przez chwilę nie widać żadnej dłoni,
 obok zera pojawia się podpowiedź.
 
-### 6. Zatrzymanie
+### 6. Jak pokazywać minę (tryb Emocje)
+
+Twarz **przodem do kamery**, cała w kadrze, w równym świetle (najlepiej z przodu — nie z boku
+i nie zza pleców), ok. 0,4–1,5 m od kamery. Wokół twarzy, którą program opisuje, rysuje się jasna
+ramka; gdy w kadrze jest kilka osób, opisywana jest największa twarz. W lewym dolnym rogu widać
+nazwę miny, a obok na żółtym kaflu procent pewności, np. **Radość** i **87%**. Model rozróżnia
+siedem min: Złość, Wstręt, Strach, Radość, Neutralna, Smutek, Zaskoczenie. Gdy twarzy nie widać:
+**Brak twarzy**.
+
+Etykieta jest wygładzana (średnia z 5 ostatnich pomiarów tej samej twarzy), więc zmienia się
+z niewielkim opóźnieniem i nie skacze przy każdym drgnięciu.
+
+### 7. Zatrzymanie
 
 Zamknij kartę i w terminalu, w którym działa skrypt, naciśnij **Ctrl+C**
 (skrypt wypisze `Zatrzymano.`).
@@ -110,12 +122,14 @@ git pull
 | „**Nie znaleziono kamery**” | Sprawdź, czy kamera nie jest wyłączona przełącznikiem / klawiszem Fn albo zasłonką; `ls /dev/video*` powinno coś pokazać. Potem „Spróbuj ponownie”. |
 | Obraz czarny albo zastygły | Brave mógł wybrać inną kamerę: ikona kamery w pasku adresu albo `brave://settings/content/camera` → wybierz kamerę wbudowaną → F5. Sprawdź, czy kamera działa w innym programie. |
 | Liczba stoi na `0`, choć dłoń jest w kadrze | Za ciemno, dłoń za daleko, bokiem albo palcami w dół. Jeśli na dłoni nie rysują się linie — model jej nie widzi. |
+| „**Brak twarzy**”, choć twarz jest w kadrze | Za ciemno, twarz z profilu, mocno pochylona, zasłonięta albo bardzo daleko. Jeśli wokół twarzy nie rysuje się ramka — detektor jej nie widzi. Stań przodem do kamery i do światła. |
+| Mina na ekranie nie zgadza się z prawdziwą albo procent mocno faluje | Tak działa ten model — patrz „Jak rozpoznaje minę, co znaczy procent i kiedy się myli”. Pomaga równe światło z przodu, twarz na wprost i wyraźna mina. |
 | „**Brak plików trybu Palce**” albo „**…trybu Emocje**” | Strona została otwarta z pliku albo innym serwerem, albo pliki tego trybu nie zostały pobrane. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. Drugi tryb działa niezależnie. |
 | „**Kamera działa tylko pod adresem localhost**” | Strona otwarta przez adres IP. Przeglądarki dają kamerę tylko pod `localhost` / `127.0.0.1` (albo https) — użyj adresu ze skryptu albo tunelu SSH (wariant B). |
 | Brak internetu przy pierwszym uruchomieniu | Skrypt pisze „Nie udało się pobrać …” i kończy się. Niedokończony plik jest usuwany — po podłączeniu internetu uruchom skrypt jeszcze raz. |
 | „Pobrany plik … ma inną sumę SHA-256” | Plik na serwerze źródłowym nie jest tym, który sprawdzono — program go nie użyje. Nie obchodź tego; zgłoś. |
 | „Port 8765 jest zajęty” | Skrypt już działa w innym terminalu (wtedy po prostu otwórz adres) albo użyj innego portu: `./uruchom-przegladarka.sh 9000`. |
-| Działa wolno, liczba się spóźnia | Strona używa karty graficznej, a gdy się nie da — procesora (wolniej). W Brave: Ustawienia → System → „Używaj akceleracji grafiki, gdy jest dostępna” włączone; zamknij inne ciężkie karty. |
+| Działa wolno, odczyt się spóźnia | Tryb Palce używa karty graficznej, a gdy się nie da — procesora (wolniej). W Brave: Ustawienia → System → „Używaj akceleracji grafiki, gdy jest dostępna” włączone. Tryb Emocje zawsze liczy na procesorze (jednym wątkiem). Zamknij inne ciężkie karty. |
 
 ### Wariant B: program na serwerze, kamera laptopa (tunel SSH)
 
@@ -133,7 +147,7 @@ Gdy program jest zainstalowany na innym komputerze (serwerze), a obraz ma iść 
 3. Na laptopie w Brave otwórz `http://localhost:8765/`.
 
 Strona działa wtedy w przeglądarce laptopa, więc używa **kamery laptopa**, a rozpoznawanie
-dłoni liczy się na laptopie; serwer tylko podaje pliki strony. Adres przez tunel to
+dłoni i twarzy liczy się na laptopie; serwer tylko podaje pliki strony. Adres przez tunel to
 `localhost`, więc przeglądarka pozwala na kamerę. Gdy port 8765 na laptopie jest zajęty:
 `ssh -N -L 9000:127.0.0.1:8765 …` i adres `http://localhost:9000/`. Koniec: Ctrl+C w obu terminalach.
 
@@ -180,7 +194,7 @@ nie ma wtyczki `wayland`. Dlatego:
 - Kamera: OpenCV otwiera ją zwykle przez V4L2 (`/dev/video0` dla numeru 0). Gdy pisze, że nie może otworzyć
   kamery, sprawdź, czy nie używa jej inny program, albo spróbuj `./uruchom.sh 1`.
 
-## Jak liczy (i kiedy się myli)
+## Jak liczy palce (i kiedy się myli)
 
 Obie wersje liczą tak samo (`liczenie_palcow.py` i `przegladarka/liczenie.js`; test sprawdza, że dają
 te same liczby):
@@ -199,14 +213,53 @@ te same liczby):
 - Wersja w przeglądarce wygładza wynik: pokazuje liczbę, która przeważa w 5 ostatnich klatkach
   (przy remisie zostaje dotychczasowa). Pojedyncza błędna klatka nie zmienia liczby.
 
+## Jak rozpoznaje minę, co znaczy procent i kiedy się myli
+
+Tryb Emocje to gotowy przykład OpenCV Zoo przeniesiony do przeglądarki (`przegladarka/emocje.js`,
+`tryb-emocje.js`): detektor twarzy **YuNet** znajduje twarz i pięć punktów (oczy, nos, kąciki ust),
+twarz jest wyrównywana do kwadratu 112×112, a model **MobileFaceNet** („Progressive Teacher”)
+ocenia, do której z siedmiu min jest najbardziej podobna.
+
+- **Procent** to pewność modelu dla pokazanej etykiety (wyjście modelu po softmaksie, średnia
+  z 5 pomiarów). Mówi, jak bardzo obraz twarzy pasuje modelowi do tej miny — nie jest to „ile
+  procent radości” ani zmierzona szansa, że etykieta jest prawdziwa.
+- **88,27%** z karty modelu to trafność na zbiorze zdjęć RAF-DB, a nie przed kamerą w domu.
+  Dla domowej kamery, własnej twarzy i spontanicznej mimiki nikt tego nie zmierzył; wyraźnie
+  odegrane miny wychodzą najlepiej.
+- **Najczęstsze pomyłki** (znane z badań nad takimi modelami): strach bywa brany za zaskoczenie,
+  a wstręt za złość. Na siedmiu zdjęciach testowych (po jednym na minę, `testy/ZRODLA.md`) program
+  podał minę zgodną z opisem zdjęcia dla trzech: radość, neutralna i zaskoczenie. Strach wziął
+  za zaskoczenie, smutek za minę neutralną, wstręt (twarz z profilu) za radość, a zdjęcie złości
+  wypadło na granicy: „Złość 64%” na pliku źródłowym, ale „Neutralna 81%”, gdy ten sam kadr
+  przeszedł przez kompresję nagrania dla sztucznej kamery.
+- **Światło, kąt, okulary.** Światło z boku albo zza pleców, twarz z profilu albo pochylona,
+  okulary, ręka przy twarzy i twarz częściowo poza kadrem pogarszają wynik albo dają „Brak twarzy”.
+- **Wynik jest czuły na drobiazgi.** Model ocenia twarz po wyrównaniu według pięciu punktów,
+  a te zależą od tego, jak twarz ułoży się na obrazie. W pomiarach na zdjęciach testowych
+  przesunięcie całego kadru o 1 piksel albo lekka kompresja obrazu zmieniały procent nawet
+  o kilkanaście punktów, a przy minie „na granicy” także etykietę. Dlatego procent faluje i dlatego
+  program uśrednia 5 pomiarów; pojedynczej wartości nie warto traktować dosłownie.
+- **Mina to nie emocja.** Program nazywa wyraz twarzy, a nie to, co ktoś czuje. Nadaje się
+  do zabawy własną mimiką w domu, nie do oceniania ludzi.
+
+Jak klatka trafia do modelu: detektor przyjmuje obraz 640×640, więc dostaje kadr zmniejszony
+do tego pola; gdy twarz wychodzi przez to mała (osoba stoi dalej), program szuka jej jeszcze raz
+na wycinku kadru w pełnej rozdzielczości — punkty twarzy są wtedy dokładniejsze. Model mimiki
+zawsze dostaje twarz wyciętą z pełnego kadru. Szczegóły i pomiary: nagłówek `przegladarka/emocje.js`.
+
 ## Prywatność
 
-- Rozpoznawanie dłoni działa lokalnie; obraz z kamery nie jest nigdzie wysyłany ani zapisywany.
-- Biblioteka `@mediapipe/tasks-vision` (wg jej README, „Privacy Notice”) wysyła do Google metryki
-  użycia (nie obraz) — co 60 s na `odml.pa.googleapis.com`. Strona ma politykę bezpieczeństwa
-  (Content-Security-Policy w `przegladarka/index.html`), która pozwala tylko na połączenia
-  z tym samym adresem (`localhost`), więc przeglądarka te wysyłki blokuje. Sprawdzone w Chromium:
-  po pobraniu plików strona nie wysyła żadnego żądania poza `localhost`.
+- Dłonie i twarz są rozpoznawane lokalnie, w przeglądarce; obraz z kamery nie jest nigdzie wysyłany
+  ani zapisywany (ani zdjęcia, ani wideo). Klatka istnieje tylko w pamięci otwartej karty.
+- Strona ma politykę bezpieczeństwa (Content-Security-Policy w `przegladarka/index.html`), która pozwala
+  tylko na połączenia z tym samym adresem (`localhost`). Biblioteki, modele i krój pisma są pobierane
+  raz przez skrypt, a przeglądarka bierze je już tylko z `localhost`.
+- Biblioteka `@mediapipe/tasks-vision` (tryb Palce; wg jej README, „Privacy Notice”) próbuje wysyłać
+  do Google metryki użycia (nie obraz) — co 60 s na `odml.pa.googleapis.com`. Polityka strony
+  te wysyłki blokuje. Biblioteka `onnxruntime-web` (tryb Emocje) żadnych takich wysyłek nie ma.
+- Sprawdzone w Chromium: po pobraniu plików strona nie wysyła żadnego żądania poza `localhost`
+  w żadnym z trybów.
+- Przeglądarka zapamiętuje tylko nazwę ostatnio wybranego trybu (`localStorage`, klucz `tryb`).
 
 ## Testy
 
