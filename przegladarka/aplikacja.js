@@ -14,7 +14,8 @@
  *
  * JAK DOŁOŻYĆ TRYB
  *   1. Nowy plik tryb-<nazwa>.js z funkcją createMode(stage), która zwraca obiekt:
- *        load()               raz, przy pierwszym wejściu w tryb: biblioteka i model (Promise; błąd = brak plików)
+ *        load()               przy pierwszym wejściu w tryb: biblioteka i model (Promise; błąd = brak plików —
+ *                             wtedy load() będzie wołane jeszcze raz przy następnej próbie)
  *        start() / stop()     tryb zaczyna / przestaje być aktywny (własny odczyt, czyszczenie rysunku)
  *        analyze(video, now)  jedna klatka z kamery; zwraca wynik albo Promise wyniku
  *        show(result)         pokazanie wyniku; wołane tylko, gdy tryb nadal jest aktywny
@@ -220,9 +221,10 @@ async function enterMode(entry) {
     showLoading(entry.loading);
     try {
       entry.pending ??= entry.load().then(async (module) => {
-        const mode = module.createMode(stage);
-        await mode.load();
-        return mode;
+        // tryb (i jego odczyt na stronie) powstaje raz; po nieudanym wczytaniu ponawiane jest samo load()
+        entry.mode ??= module.createMode(stage);
+        await entry.mode.load();
+        return entry.mode;
       });
       entry.instance = await entry.pending;
     } catch (err) {

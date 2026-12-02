@@ -143,8 +143,9 @@ export function createMode({ video, overlay, readout }) {
       ort.env.wasm.proxy = false;
       ort.env.logLevel = "error";
       const options = { executionProviders: ["wasm"], logSeverityLevel: 3 };
-      detector = await ort.InferenceSession.create(DETECTOR_URL, options);
-      classifier = await ort.InferenceSession.create(EXPRESSION_URL, options);
+      // ??= — po nieudanej próbie (brak pliku) ponowne load() dociąga tylko to, czego jeszcze nie ma
+      detector ??= await ort.InferenceSession.create(DETECTOR_URL, options);
+      classifier ??= await ort.InferenceSession.create(EXPRESSION_URL, options);
       this.engine = "WASM";
     },
 

@@ -230,6 +230,32 @@ node --test testy/                              # logika JS wersji w przeglądar
   `.venv/bin/python -m testy.zapisz_emocje --zoo KATALOG --zdjecia KATALOG` (opis w nagłówku
   skryptu; zdjęć twarzy nie ma w repozytorium — autorzy, licencje i adresy są w `testy/ZRODLA.md`).
 
+### Próba całej strony w przeglądarce (2026-12-02)
+
+Strona była sprawdzana w Chromium bez okna, ze sztuczną kamerą z pliku
+(`--use-fake-device-for-media-stream --use-file-for-fake-video-capture=NAGRANIE`), sterowanym przez
+protokół DevTools. Wyniki są czytane z atrybutów strony: `body[data-stan]`, `body[data-tryb]`,
+`#liczba[data-liczba]`, `#emocja[data-emocja][data-procent][data-prawdopodobienstwo]`.
+
+- **Tryb Palce:** 6 zdjęć testowych dało 0, 1, 1, 2, 4, 5; kadr bez dłoni: `0` z podpowiedzią.
+- **Tryb Emocje:** 7 zdjęć, pusty kadr („Brak twarzy”) i kadr z dwiema twarzami (opisana większa).
+  Na tej samej klatce (zdjętej z przeglądarki) strona i przykład w Pythonie podają tę samą minę,
+  a prawdopodobieństwo różni się najwyżej o 0,0003.
+- **Przełączanie:** klawisze 1 i 2, mysz, Tab + Enter, Shift+Tab + spacja; bez przeładowania strony,
+  kamera pytana raz, model każdego trybu wczytywany raz, zapamiętany tryb wraca po odświeżeniu.
+- **Błędy:** odmowa dostępu do kamery daje komunikat z krokami, a „Spróbuj ponownie” działa po
+  przywróceniu zgody; brak plików jednego trybu daje komunikat, drugi tryb działa dalej, a gdy pliki
+  wrócą, tryb wczytuje się przy następnym wejściu.
+- **Sieć:** przez ponad 60 s w każdym trybie żadnego żądania poza `localhost`; w trybie Emocje żadnego
+  naruszenia polityki bezpieczeństwa, w trybie Palce jedno: zablokowana wysyłka metryk MediaPipe.
+
+Uwaga dla powtarzających próbę: Chromium traktuje nagranie MJPEG dla sztucznej kamery jak obraz
+o zakresie „telewizyjnym” i rozciąga jasność. Nagranie zakodowane zwyczajnie (`yuvj420p`) dociera
+do strony zmienione średnio o 4–8 poziomów jasności i model mimiki potrafi wtedy podać inną minę niż
+na pliku źródłowym. Nagranie trzeba kodować w zakresie telewizyjnym
+(`-vf "scale=out_range=tv:out_color_matrix=bt601,format=yuv420p" -color_range tv -strict unofficial`);
+wtedy klatka różni się od źródła średnio o 1–2 poziomy. Próbkowanie `yuvj444p` daje w Chromium zieloną klatkę.
+
 ## Pliki
 
 | Plik | Co to |
