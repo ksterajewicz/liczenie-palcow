@@ -1,18 +1,21 @@
-# Liczenie palców i rozpoznawanie emocji z kamery
+# Liczenie palców, rozpoznawanie emocji i zamiana twarzy z kamery
 
 Program pokazuje obraz z kamery (jak w lustrze) i w **lewym dolnym rogu** to, co na nim rozpoznał.
-Ma dwa tryby, przełączane na ekranie:
+Ma trzy tryby, przełączane na ekranie:
 
 - **Palce** — duża liczba: ile palców ktoś pokazuje przed kamerą (wyprostowane palce wszystkich
   widocznych dłoni, najwyżej dwóch, czyli 0–10; gdy nie ma dłoni, `0`);
 - **Emocje** — nazwa miny rozpoznanej na twarzy i procent pewności, np. `Radość · 87%`
-  (gdy nie widać twarzy: `Brak twarzy`).
+  (gdy nie widać twarzy: `Brak twarzy`);
+- **Zamiana twarzy** — dwie osoby stojące przed kamerą widzą się na ekranie z zamienionymi
+  twarzami, na żywo. Działa tylko przy **dokładnie dwóch** twarzach w kadrze.
 
 Wszystko liczą gotowe, otwarte modele — nic tu nie jest trenowane: dłonie wykrywa Google
-**MediaPipe Hand Landmarker**, twarz detektor **YuNet**, a minę model **MobileFaceNet** z OpenCV Zoo.
+**MediaPipe Hand Landmarker**, twarz detektor **YuNet**, a minę model **MobileFaceNet** z OpenCV Zoo;
+punkty twarzy do zamiany daje Google **MediaPipe Face Landmarker**.
 Program ma dwie wersje:
 
-- **w przeglądarce** (zalecana, oba tryby): mały serwer na `localhost` i strona
+- **w przeglądarce** (zalecana, wszystkie tryby): mały serwer na `localhost` i strona
   w Brave albo Chromium — opis niżej;
 - **w Pythonie** (okno OpenCV, tylko liczenie palców) — druga droga, opisana dalej.
 
@@ -52,7 +55,8 @@ cd ~/liczenie-palcow
 
 - Za pierwszym razem skrypt pobiera bibliotekę MediaPipe (`@mediapipe/tasks-vision` 1.2.3)
   i model dłoni, pliki rozpoznawania mimiki (`onnxruntime-web` 1.31.1, detektor twarzy
-  i model mimiki z OpenCV Zoo) oraz krój pisma strony (Signika), sprawdza ich sumy SHA-256
+  i model mimiki z OpenCV Zoo), model punktów twarzy MediaPipe z siatką twarzy (tryb Zamiana
+  twarzy) oraz krój pisma strony (Signika), sprawdza ich sumy SHA-256
   i zapisuje w `przegladarka/biblioteka/` oraz `modele/` (poza gitem). Kolejne uruchomienia
   startują od razu.
 - Potem wypisuje `Strona działa:  http://localhost:8765/` i otwiera ten adres
@@ -71,11 +75,12 @@ a strona ma zablokowane połączenia z czymkolwiek poza `localhost` (patrz „Pr
 
 ### 4. Tryby i przełączanie
 
-W lewym górnym rogu obrazu są dwa przyciski: **Palce** i **Emocje**. Tryb zmienia kliknięcie
-przycisku albo klawisz **1** (Palce) lub **2** (Emocje); do przycisków można też dojść klawiszem Tab
-i wybrać Enterem. Przełączenie nie przeładowuje strony i nie pyta ponownie o kamerę.
+W lewym górnym rogu obrazu są trzy przyciski: **Palce**, **Emocje** i **Zamiana twarzy**. Tryb zmienia
+kliknięcie przycisku albo klawisz **1** (Palce), **2** (Emocje) lub **3** (Zamiana twarzy); do przycisków
+można też dojść klawiszem Tab i wybrać Enterem. Przełączenie nie przeładowuje strony i nie pyta
+ponownie o kamerę.
 
-- Naraz pracuje tylko model wybranego trybu; drugi czeka zatrzymany.
+- Naraz pracuje tylko model wybranego trybu; pozostałe czekają zatrzymane.
 - Model trybu wczytuje się przy pierwszym wejściu w ten tryb (w lewym dolnym rogu widać wtedy
   „Wczytuję model…”), potem przełączanie jest natychmiastowe.
 - Przeglądarka pamięta ostatnio wybrany tryb i od niego zaczyna następnym razem.
@@ -100,7 +105,27 @@ siedem min: Złość, Wstręt, Strach, Radość, Neutralna, Smutek, Zaskoczenie.
 Etykieta jest wygładzana (średnia z 5 ostatnich pomiarów tej samej twarzy), więc zmienia się
 z niewielkim opóźnieniem i nie skacze przy każdym drgnięciu.
 
-### 7. Zatrzymanie
+### 7. Zamiana twarzy (dwie osoby)
+
+Stańcie we dwoje przed kamerą, obok siebie, **twarzami przodem do kamery**, obie twarze całe
+w kadrze i w równym świetle, mniej więcej w tej samej odległości od kamery. Po chwili (kilka klatek
+zgodnego obrazu) każda z dwóch osób zobaczy na ekranie swoją głowę z twarzą drugiej osoby. Oczy i wnętrze
+ust zostają własne — dzięki temu mruganie i mówienie wyglądają naturalnie.
+
+W lewym dolnym rogu stoi napis **Zamiana twarzy**, a obok kafel z liczbą twarzy w kadrze:
+
+| Na ekranie | Znaczy |
+|---|---|
+| żółty kafel **2**, „Twarze zamienione” | zamiana działa |
+| „**Potrzebne są dwie osoby**” (kafel 0 albo 1) | w kadrze jest mniej niż dwie twarze — zwykły obraz |
+| „**W kadrze mogą być tylko dwie osoby**” (kafel 3 i więcej) | ktoś trzeci wszedł w kadr — zwykły obraz, dopóki nie wyjdzie |
+| „**Ustawcie twarze przodem do kamery**” | twarze są, ale zamiana wyglądałaby źle: ktoś stoi bokiem, twarz wychodzi poza kadr, twarze na siebie nachodzą albo jedna jest dużo większa (ktoś stoi dużo bliżej) — zwykły obraz |
+| „Łączę twarze” | dwie twarze znalezione, zamiana włączy się za chwilę |
+
+Zamiana wyłącza się od razu, gdy coś z tego przestaje się zgadzać, i wraca, gdy znów jest dobrze.
+Tryb niczego nie zapisuje i nie wczytuje — patrz „Zamiana twarzy: jak działa i jej granice”.
+
+### 8. Zatrzymanie
 
 Zamknij kartę i w terminalu, w którym działa skrypt, naciśnij **Ctrl+C**
 (skrypt wypisze `Zatrzymano.`).
@@ -124,12 +149,14 @@ git pull
 | Liczba stoi na `0`, choć dłoń jest w kadrze | Za ciemno, dłoń za daleko, bokiem albo palcami w dół. Jeśli na dłoni nie rysują się linie — model jej nie widzi. |
 | „**Brak twarzy**”, choć twarz jest w kadrze | Za ciemno, twarz z profilu, mocno pochylona, zasłonięta albo bardzo daleko. Jeśli wokół twarzy nie rysuje się ramka — detektor jej nie widzi. Stań przodem do kamery i do światła. |
 | Mina na ekranie nie zgadza się z prawdziwą albo procent mocno faluje | Tak działa ten model — patrz „Jak rozpoznaje minę, co znaczy procent i kiedy się myli”. Pomaga równe światło z przodu, twarz na wprost i wyraźna mina. |
-| „**Brak plików trybu Palce**” albo „**…trybu Emocje**” | Strona została otwarta z pliku albo innym serwerem, albo pliki tego trybu nie zostały pobrane. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. Drugi tryb działa niezależnie. |
+| „**Brak plików trybu Palce**”, „**…trybu Emocje**” albo „**…trybu Zamiana twarzy**” | Strona została otwarta z pliku albo innym serwerem, albo pliki tego trybu nie zostały pobrane. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. Pozostałe tryby działają niezależnie. |
+| „**Ta przeglądarka nie daje dostępu do WebGL 2**” | Tryb Zamiana twarzy rysuje kartą graficzną. W Brave: Ustawienia → System → „Używaj akceleracji grafiki, gdy jest dostępna” włączone, potem ponowne uruchomienie Brave; stan pokazuje `brave://gpu` (pozycja WebGL2). Pozostałe tryby działają bez tego. |
+| Zamiana twarzy się nie włącza | Przeczytaj napis obok kafla (tabela w punkcie 7). Najczęściej: ktoś stoi bokiem albo dużo dalej od kamery, twarz częściowo poza kadrem, w tle jest trzecia twarz (także na zdjęciu, plakacie, ekranie). |
 | „**Kamera działa tylko pod adresem localhost**” | Strona otwarta przez adres IP. Przeglądarki dają kamerę tylko pod `localhost` / `127.0.0.1` (albo https) — użyj adresu ze skryptu albo tunelu SSH (wariant B). |
 | Brak internetu przy pierwszym uruchomieniu | Skrypt pisze „Nie udało się pobrać …” i kończy się. Niedokończony plik jest usuwany — po podłączeniu internetu uruchom skrypt jeszcze raz. |
 | „Pobrany plik … ma inną sumę SHA-256” | Plik na serwerze źródłowym nie jest tym, który sprawdzono — program go nie użyje. Nie obchodź tego; zgłoś. |
 | „Port 8765 jest zajęty” | Skrypt już działa w innym terminalu (wtedy po prostu otwórz adres) albo użyj innego portu: `./uruchom-przegladarka.sh 9000`. |
-| Działa wolno, odczyt się spóźnia | Tryb Palce używa karty graficznej, a gdy się nie da — procesora (wolniej). W Brave: Ustawienia → System → „Używaj akceleracji grafiki, gdy jest dostępna” włączone. Tryb Emocje zawsze liczy na procesorze (jednym wątkiem). Zamknij inne ciężkie karty. |
+| Działa wolno, odczyt się spóźnia | Tryby Palce i Zamiana twarzy używają karty graficznej, a gdy się nie da — procesora (wolniej). W Brave: Ustawienia → System → „Używaj akceleracji grafiki, gdy jest dostępna” włączone. Tryb Emocje zawsze liczy na procesorze (jednym wątkiem). Zamknij inne ciężkie karty. |
 
 ### Wariant B: program na serwerze, kamera laptopa (tunel SSH)
 
@@ -247,6 +274,42 @@ do tego pola; gdy twarz wychodzi przez to mała (osoba stoi dalej), program szuk
 na wycinku kadru w pełnej rozdzielczości — punkty twarzy są wtedy dokładniejsze. Model mimiki
 zawsze dostaje twarz wyciętą z pełnego kadru. Szczegóły i pomiary: nagłówek `przegladarka/emocje.js`.
 
+## Zamiana twarzy: jak działa i jej granice
+
+Tryb Zamiana twarzy (`przegladarka/tryb-zamiana.js`, `zamiana.js`) bierze z kamery jedną klatkę
+i szuka na niej twarzy modelem **MediaPipe Face Landmarker** (do trzech twarzy — żeby zauważyć trzecią
+osobę). Każda twarz to 468 punktów, które **kanoniczna siatka twarzy MediaPipe** łączy w 898 trójkątów.
+Karta graficzna (WebGL 2) przenosi obraz każdego trójkąta twarzy A na ten sam trójkąt twarzy B
+i odwrotnie — oczy, nos i usta trafiają w oczy, nos i usta drugiej osoby. Tło i obie twarze pochodzą
+z tej samej klatki, więc nic się nie rozjeżdża.
+
+- **Brzeg** zamienionej twarzy jest miękki: krycie spada do zera przy obrysie twarzy.
+- **Oczy i wnętrze ust** zostają własne (z twarzy, na którą trafia obraz), z miękkim brzegiem.
+- **Jasność i barwa** przenoszonej twarzy są dopasowywane do policzków drugiej osoby (z ograniczeniem
+  siły i wygładzaniem w czasie), żeby różne światło na dwóch twarzach mniej rzucało się w oczy.
+- **Ruch:** położenie twarzy jest lekko wygładzane (słabiej przy szybkim ruchu); twarze nie są
+  rozpoznawane („kto jest kim”), tylko dopasowywane do poprzedniej klatki po położeniu.
+- **Kiedy zwykły obraz:** 0–1 twarz, 3 i więcej twarzy, twarz bokiem (z profilu), twarz przecięta
+  brzegiem kadru, twarze nachodzące na siebie, jedna twarz ponad dwa razy większa od drugiej albo zbyt
+  wiele „złych” trójkątów siatki (zagięcia przy obrocie głowy). Wtedy program woli nie pokazywać nic
+  niż pokazać zniekształconą twarz.
+
+**Ograniczenia (uczciwie):**
+
+- **Punkty twarzy nie odróżnią żywej osoby od wydruku ani od ekranu telefonu.** Zdjęcie trzymane
+  przed kamerą liczy się jak twarz — także jako „trzecia osoba”, która wyłącza zamianę, albo jako druga
+  osoba do zamiany. Trybu nie da się więc używać jako zabezpieczenia ani dowodu, kto stał przed kamerą.
+- Naturalność zależy od światła i ustawienia: najlepiej wychodzą dwie dobrze oświetlone twarze
+  o podobnej wielkości, na wprost kamery. Okulary, odblaski i broda przenoszą się razem z twarzą albo
+  zostawiają widoczną granicę; bardzo różny kolor skóry lub światła korekta wyrównuje tylko częściowo.
+- Płynność na laptopie (cel: co najmniej 25 klatek na sekundę przy obrazie 720p na karcie graficznej)
+  i odsetek udanych prób nie były jeszcze mierzone — patrz „Do sprawdzenia na laptopie”.
+
+**Granice trybu (prywatność):** źródłem obrazu są wyłącznie **bieżące klatki kamery** w pamięci karty
+przeglądarki. Tryb nie wczytuje zdjęć ani nagrań, niczego nie zapisuje, nie eksportuje i nie wysyła;
+po wyjściu z trybu tekstura z ostatnią klatką jest czyszczona. Zamiana dotyczy tylko dwóch osób,
+które same stoją przed kamerą — program nie służy do podkładania twarzy osób spoza kadru.
+
 ## Prywatność
 
 - Dłonie i twarz są rozpoznawane lokalnie, w przeglądarce; obraz z kamery nie jest nigdzie wysyłany
@@ -254,11 +317,13 @@ zawsze dostaje twarz wyciętą z pełnego kadru. Szczegóły i pomiary: nagłów
 - Strona ma politykę bezpieczeństwa (Content-Security-Policy w `przegladarka/index.html`), która pozwala
   tylko na połączenia z tym samym adresem (`localhost`). Biblioteki, modele i krój pisma są pobierane
   raz przez skrypt, a przeglądarka bierze je już tylko z `localhost`.
-- Biblioteka `@mediapipe/tasks-vision` (tryb Palce; wg jej README, „Privacy Notice”) próbuje wysyłać
+- Biblioteka `@mediapipe/tasks-vision` (tryby Palce i Zamiana twarzy; wg jej README, „Privacy Notice”) próbuje wysyłać
   do Google metryki użycia (nie obraz) — co 60 s na `odml.pa.googleapis.com`. Polityka strony
   te wysyłki blokuje. Biblioteka `onnxruntime-web` (tryb Emocje) żadnych takich wysyłek nie ma.
 - Sprawdzone w Chromium: po pobraniu plików strona nie wysyła żadnego żądania poza `localhost`
   w żadnym z trybów.
+- Tryb Zamiana twarzy: obraz tylko z bieżącej klatki kamery, bez wczytywania, zapisu, eksportu
+  i wysyłki obrazu (opis wyżej).
 - Przeglądarka zapamiętuje tylko nazwę ostatnio wybranego trybu (`localStorage`, klucz `tryb`).
 
 ## Testy
@@ -282,6 +347,14 @@ node --test testy/                              # logika JS wersji w przeglądar
   te same piksele co `cv2.resize` i `cv2.warpAffine`. Odtworzenie wzorca:
   `.venv/bin/python -m testy.zapisz_emocje --zoo KATALOG --zdjecia KATALOG` (opis w nagłówku
   skryptu; zdjęć twarzy nie ma w repozytorium — autorzy, licencje i adresy są w `testy/ZRODLA.md`).
+- `testy/zamiana.test.mjs` — zamiana twarzy (`przegladarka/zamiana.js`) na stałych punktach: twarze
+  testowe to kanoniczna siatka MediaPipe rzutowana na kadr, przesunięta, obrócona i przeskalowana.
+  Sprawdza mapowanie trójkątów A→B i B→A, odrzucanie trójkątów o zerowym polu, odwróconych i poza
+  kadrem, maskę, jedno odbicie lustrzane, logikę 0/1/2/3 twarzy, zamianę kolejności twarzy podawanych
+  przez model, utratę i powrót pary, wygładzanie i dopasowanie barwy. Testy z siatką są pomijane,
+  dopóki `./uruchom-przegladarka.sh --pobierz` nie pobierze `modele/canonical_face_model.obj`.
+- `testy/pobieranie.test.mjs` — lista plików w `uruchom-przegladarka.sh` (przypięte adresy, sumy
+  SHA-256), a dla pobranych plików trybu Zamiana twarzy — rozmiar i suma.
 
 ### Próba całej strony w przeglądarce (2026-12-02)
 
@@ -308,6 +381,35 @@ do strony zmienione średnio o 4–8 poziomów jasności i model mimiki potrafi 
 na pliku źródłowym. Nagranie trzeba kodować w zakresie telewizyjnym
 (`-vf "scale=out_range=tv:out_color_matrix=bt601,format=yuv420p" -color_range tv -strict unofficial`);
 wtedy klatka różni się od źródła średnio o 1–2 poziomy. Próbkowanie `yuvj444p` daje w Chromium zieloną klatkę.
+
+### Do sprawdzenia na laptopie (tryb Zamiana twarzy)
+
+Na serwerze bez kamery i bez karty graficznej sprawdzono działanie programu (wyżej); naturalności
+i płynności nie da się tam ocenić. Na laptopie:
+
+```bash
+cd ~/liczenie-palcow
+git pull
+./uruchom-przegladarka.sh
+```
+
+W Brave klawisz **3**, potem:
+
+1. **Dwie osoby przodem do kamery** — po chwili zamienione twarze; oczy i usta własne, brzeg twarzy
+   bez ostrej krawędzi, kolor skóry zbliżony do szyi i czoła. Spróbujcie mrugać, mówić, ruszać głową.
+2. **Trzecia osoba** wchodzi w kadr → zwykły obraz i „W kadrze mogą być tylko dwie osoby”;
+   wychodzi → zamiana wraca. **Jedna osoba** wychodzi → „Potrzebne są dwie osoby”.
+3. **Obrót głowy bokiem**, twarz przy brzegu kadru, jedna osoba dużo bliżej → zwykły obraz
+   i „Ustawcie twarze przodem do kamery”, bez zniekształconych twarzy.
+4. **Trudniejsze warunki:** światło z boku, różne odległości, okulary, broda. Proponowany cel:
+   co najmniej 9 na 10 prób z dwiema twarzami przodem do kamery wygląda poprawnie.
+5. **Płynność** (cel: co najmniej 25 klatek na sekundę przy kamerze 720p). Pomiar: w trybie Zamiana
+   twarzy, przy działającej zamianie, F12 → Konsola i wklej:
+   `const z = document.getElementById("zamiana"), a = +z.dataset.klatki; setTimeout(() => console.log((+z.dataset.klatki - a) / 10, "kl./s"), 10000);`
+   — po 10 s wypisze liczbę klatek na sekundę. Na czym liczy model: w tej samej konsoli
+   `document.body.dataset.silnik` (`GPU` albo `CPU`).
+6. **Sieć:** F12 → Sieć — przez minutę w trybie Zamiana twarzy tylko adresy `localhost`
+   (zablokowana próba wysyłki metryk MediaPipe widoczna w konsoli jest spodziewana).
 
 ## Pliki
 
@@ -355,6 +457,13 @@ wtedy klatka różni się od źródła średnio o 1–2 poziomy. Próbkowanie `y
 - Biblioteka `onnxruntime-web` 1.31.1 (npm, Copyright (c) Microsoft Corporation, licencja **MIT** — tekst:
   `LICENSE-onnxruntime.txt`) — pobierana przez skrypt z https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/,
   nie jest częścią repozytorium.
+- Zamiana twarzy: model **`face_landmarker.task`** (MediaPipe Face Landmarker, wariant float16/1,
+  Apache-2.0 wg wydawcy, https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task)
+  i **kanoniczna siatka twarzy** `canonical_face_model.obj` z repozytorium https://github.com/google-ai-edge/mediapipe
+  (commit `8317ba78778738ba90a521e7e4580a2ba0129c81`, Copyright The MediaPipe Authors, Apache-2.0 —
+  tekst: `LICENSE-mediapipe.txt`) — pobierane przez skrypt, nie są częścią repozytorium. Wczytanie
+  modelu wzorowane na przykładzie Face Landmarker z `google-ai-edge/mediapipe-samples-web` (ten sam
+  commit co tryb Palce, Apache-2.0); rysowanie zamiany w WebGL 2 jest napisane w tym repozytorium.
 - Krój pisma strony: **Signika** (projekt: Anna Giedryś; Copyright 2018 The Signika Project Authors,
   https://github.com/googlefonts/Signika), licencja **SIL Open Font License 1.1** — tekst: `LICENSE-signika.txt`.
   Pobierany przez skrypt z paczki npm `@fontsource-variable/signika` 5.3.0
