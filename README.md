@@ -384,8 +384,10 @@ wtedy klatka różni się od źródła średnio o 1–2 poziomy. Próbkowanie `y
 
 ### Do sprawdzenia na laptopie (tryb Zamiana twarzy)
 
-Na serwerze bez kamery i bez karty graficznej sprawdzono działanie programu (wyżej); naturalności
-i płynności nie da się tam ocenić. Na laptopie:
+Tryb Zamiana twarzy ma testy logiki bez przeglądarki (`testy/zamiana.test.mjs`); próba całej strony
+w Chromium ze sztuczną kamerą jeszcze się nie odbyła (2026-12-04: wspólny slot testów serwera był zajęty,
+a przebieg czekający na niego zatrzymano z braku pamięci). Naturalności i płynności nie da się ocenić
+na serwerze bez kamery i karty graficznej. Na laptopie:
 
 ```bash
 cd ~/liczenie-palcow
