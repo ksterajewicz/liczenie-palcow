@@ -320,6 +320,8 @@ wtedy klatka różni się od źródła średnio o 1–2 poziomy. Próbkowanie `y
 | `przegladarka/liczenie.js` | liczenie palców i wygładzanie (bez przeglądarki, testowalne) |
 | `przegladarka/tryb-emocje.js` | tryb Emocje: klatka z kamery, detektor twarzy i model mimiki przez onnxruntime-web |
 | `przegladarka/emocje.js` | rozpoznawanie mimiki: odczyt wyjść detektora twarzy, wyrównanie twarzy, prawdopodobieństwa, wygładzanie (bez przeglądarki, testowalne) |
+| `przegladarka/tryb-zamiana.js` | tryb Zamiana twarzy: model punktów twarzy MediaPipe i rysowanie zamiany w WebGL 2 |
+| `przegladarka/zamiana.js` | zamiana twarzy: siatka, maska, para twarzy, odrzucanie złych trójkątów, dopasowanie barwy (bez przeglądarki, testowalne) |
 | `uruchom.sh`, `liczenie_palcow.py`, `requirements.txt` | wersja w Pythonie |
 | `modele/hand_landmarker.task` | model dłoni (pobierany, wspólny dla obu wersji; poza gitem) |
 | `modele/face_detection_yunet_2023mar.onnx`, `modele/facial_expression_recognition_mobilefacenet_2022july.onnx` | detektor twarzy i model mimiki (pobierane; poza gitem) |
