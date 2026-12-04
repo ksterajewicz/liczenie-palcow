@@ -9,8 +9,8 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; media-src 'self' blob: mediastream:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Obraz z kamery i w lewym dolnym rogu liczba pokazanych palców albo rozpoznana mina. Wszystko liczy się w tej przeglądarce.">
-  <title>Palce i emocje z kamery</title>
+  <meta name="description" content="Obraz z kamery i w lewym dolnym rogu liczba pokazanych palców albo rozpoznana mina; w trybie Zamiana twarzy dwie osoby przed kamerą zamieniają się twarzami. Wszystko liczy się w tej przeglądarce.">
+  <title>Palce, emocje i zamiana twarzy z kamery</title>
   <link rel="icon" href="ikona.svg" type="image/svg+xml">
   <!-- krój pisma jest lokalny (pobiera go uruchom-przegladarka.sh); wczytany z wyprzedzeniem, żeby napisy nie przeskakiwały -->
   <link rel="preload" href="biblioteka/fonty/signika-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,6 +23,7 @@
     <div id="ramka">
       <div id="obraz">
         <video id="kamera" autoplay playsinline muted></video>
+        <!-- tryb Zamiana twarzy wstawia tu płótno WebGL (#obraz-zamiany), między obraz a rysunki -->
         <canvas id="punkty"></canvas>
       </div>
       <!-- przyciski trybów dokłada aplikacja.js z listy MODES -->

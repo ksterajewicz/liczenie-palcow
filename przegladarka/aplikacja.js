@@ -1,8 +1,10 @@
 /**
- * Kamera w przeglądarce z trybami: „Palce” (liczba wyprostowanych palców) i „Emocje” (mina z twarzy).
+ * Kamera w przeglądarce z trybami: „Palce” (liczba wyprostowanych palców), „Emocje” (mina z twarzy)
+ * i „Zamiana twarzy” (dwie osoby przed kamerą z zamienionymi twarzami).
  * Ten plik to część wspólna: kamera, przełącznik trybów, komunikaty i pętla, która podaje klatki
- * aktywnemu trybowi. Każdy tryb jest osobnym modułem (tryb-palce.js, tryb-emocje.js) i tylko
- * aktywny tryb liczy; biblioteka i model trybu wczytują się przy pierwszym wejściu w ten tryb.
+ * aktywnemu trybowi. Każdy tryb jest osobnym modułem (tryb-palce.js, tryb-emocje.js,
+ * tryb-zamiana.js) i tylko aktywny tryb liczy; biblioteka i model trybu wczytują się przy pierwszym
+ * wejściu w ten tryb.
  *
  * POCHODZENIE
  *   Obsługa kamery i pętla klatek pochodzą z oficjalnego przykładu MediaPipe Hand Landmarker dla web
@@ -10,12 +12,15 @@
  *   src/components/base-vision-task.ts; Copyright 2026 The MediaPipe Authors, Apache-2.0 — tekst:
  *   LICENSE-mediapipe.txt): pętla requestAnimationFrame, która pomija klatkę już policzoną.
  *   Reszta przykładu (model dłoni, rysowanie) jest w tryb-palce.js, tam też lista zmian.
- *   Przełącznik trybów, komunikaty po polsku i leniwe wczytywanie trybów są dopisane (2026-12-02).
+ *   Przełącznik trybów, komunikaty po polsku i leniwe wczytywanie trybów są dopisane (2026-12-02);
+ *   tryb „Zamiana twarzy” i komunikat o przyczynie błędu wczytania podany przez tryb — 2026-12-04.
  *
  * JAK DOŁOŻYĆ TRYB
  *   1. Nowy plik tryb-<nazwa>.js z funkcją createMode(stage), która zwraca obiekt:
  *        load()               przy pierwszym wejściu w tryb: biblioteka i model (Promise; błąd = brak plików —
- *                             wtedy load() będzie wołane jeszcze raz przy następnej próbie)
+ *                             wtedy load() będzie wołane jeszcze raz przy następnej próbie; błąd z polem
+ *                             userMessage = { title, text } pokazuje tę przyczynę zamiast „Brak plików”,
+ *                             a pole state ustawia data-stan, np. "blad-webgl")
  *        start() / stop()     tryb zaczyna / przestaje być aktywny (własny odczyt, czyszczenie rysunku)
  *        analyze(video, now)  jedna klatka z kamery; zwraca wynik albo Promise wyniku
  *        show(result)         pokazanie wyniku; wołane tylko, gdy tryb nadal jest aktywny
@@ -30,6 +35,13 @@
 const MODES = [
   { id: "palce", label: "Palce", key: "1", loading: "Wczytuję model dłoni", load: () => import("./tryb-palce.js") },
   { id: "emocje", label: "Emocje", key: "2", loading: "Wczytuję model emocji", load: () => import("./tryb-emocje.js") },
+  {
+    id: "zamiana",
+    label: "Zamiana twarzy",
+    key: "3",
+    loading: "Wczytuję model twarzy",
+    load: () => import("./tryb-zamiana.js"),
+  },
 ];
 const STORAGE_KEY = "tryb";
 
@@ -232,16 +244,17 @@ async function enterMode(entry) {
       console.error(err);
       if (selected !== entry) return;
       hideLoading();
-      setState("blad-biblioteka");
-      showMessage({
+      setState(err?.state ?? "blad-biblioteka");
+      // tryb może sam podać przyczynę (np. brak WebGL 2); inaczej najczęstsza: brak pobranych plików
+      const reason = err?.userMessage ?? {
         title: `Brak plików trybu ${entry.label}`,
         text: [
           "Uruchom stronę skryptem ./uruchom-przegladarka.sh. Przy pierwszym uruchomieniu pobiera on " +
             "potrzebne pliki i wtedy potrzebuje internetu.",
           "Szczegóły błędu są w konsoli przeglądarki (F12).",
         ],
-        action: { label: "Spróbuj ponownie", run: () => enterMode(entry) },
-      });
+      };
+      showMessage({ ...reason, action: { label: "Spróbuj ponownie", run: () => enterMode(entry) } });
       return;
     }
   }
