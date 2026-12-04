@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Palce i emocje w przeglądarce (strona z dwoma trybami) — uruchomienie jedną komendą:
+# Palce, emocje i zamiana twarzy w przeglądarce (strona z trzema trybami) — uruchomienie jedną komendą:
 #     ./uruchom-przegladarka.sh          (port 8765)
 #     ./uruchom-przegladarka.sh 9000     (inny port)
 #     ./uruchom-przegladarka.sh --pobierz   (tylko pobierz brakujące pliki i zakończ)
-# 1. Pobiera brakujące pliki (ok. 43 MB: biblioteka MediaPipe i model dłoni dla trybu „Palce”,
-#    onnxruntime-web, detektor twarzy i model mimiki dla trybu „Emocje”, krój pisma) z przypiętych adresów
+# 1. Pobiera brakujące pliki (ok. 47 MB: biblioteka MediaPipe i model dłoni dla trybu „Palce”,
+#    onnxruntime-web, detektor twarzy i model mimiki dla trybu „Emocje”, model punktów twarzy i siatka
+#    twarzy dla trybu „Zamiana twarzy”, krój pisma) z przypiętych adresów
 #    i sprawdza ich sumy SHA-256 (lista niżej). Pobieranie idzie do pliku *.czesc, a na właściwą
 #    nazwę przechodzi dopiero po zgodnej sumie — przerwane pobieranie nie zostawia złego pliku.
 # 2. Startuje lokalny serwer (python3 -m http.server) tylko na 127.0.0.1 i otwiera przeglądarkę.
@@ -30,6 +31,11 @@ esac
 # eb9f4f2…), model mimiki MobileFaceNet 2022july z karty opencv/facial_expression_recognition na
 # Hugging Face (Apache-2.0, rewizja b473270…), onnxruntime-web 1.31.1 (npm, MIT) przez jsDelivr —
 # tylko wariant WASM (procesor), bez plików WebGPU.
+# Tryb „Zamiana twarzy” (sumy z rozeznania R3, sprawdzone 2026-12-04): model punktów twarzy MediaPipe
+# Face Landmarker float16/1 (Apache-2.0, 3 758 596 B, magazyn modeli Google) na tej samej bibliotece
+# @mediapipe/tasks-vision 1.2.3 co tryb „Palce” oraz kanoniczna siatka twarzy MediaPipe
+# canonical_face_model.obj (Apache-2.0, 468 wierzchołków, 898 trójkątów, commit 8317ba7 repozytorium
+# google-ai-edge/mediapipe = wydanie v0.10.32).
 # Krój pisma strony: Signika (OFL 1.1) z paczki npm @fontsource-variable/signika 5.3.0 przez jsDelivr —
 # dwa pliki woff2 (znaki łacińskie i łacińskie rozszerzone, osie wght i GRAD).
 FILES="
@@ -44,6 +50,8 @@ c21d9c326d453a4a61398270c804d5979e118540597cb0c07f7b3d64e6098234 przegladarka/bi
 4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d przegladarka/biblioteka/ort/ort-wasm-simd-threaded.wasm https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm
 7afefaef2bda9fd3650c0e177bd0f2903a2afbd5dc70cda763932e3c997e3a88 przegladarka/biblioteka/fonty/signika-latin-full-normal.woff2 https://cdn.jsdelivr.net/npm/@fontsource-variable/signika@5.3.0/files/signika-latin-full-normal.woff2
 2130e813731fdf5de4f3310bd90f0051cf618660051930a70ebc59cacc1fa2a9 przegladarka/biblioteka/fonty/signika-latin-ext-full-normal.woff2 https://cdn.jsdelivr.net/npm/@fontsource-variable/signika@5.3.0/files/signika-latin-ext-full-normal.woff2
+64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff modele/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+8bac80443397e113f41a8b565ea72c59390bc031d9defab289dba7bc0c54e618 modele/canonical_face_model.obj https://raw.githubusercontent.com/google-ai-edge/mediapipe/8317ba78778738ba90a521e7e4580a2ba0129c81/mediapipe/modules/face_geometry/data/canonical_face_model.obj
 "
 
 sha_ok() {  # sha_ok <oczekiwana suma> <plik>
@@ -67,7 +75,7 @@ while read -r sum rel url; do
     if ! curl -fL --progress-bar --retry 3 --connect-timeout 20 -o "$part" "$url"; then
         rm -f "$part"
         echo "Nie udało się pobrać $url" >&2
-        echo "Pierwsze uruchomienie potrzebuje internetu (ok. 43 MB). Sprawdź połączenie i uruchom ponownie." >&2
+        echo "Pierwsze uruchomienie potrzebuje internetu (ok. 47 MB). Sprawdź połączenie i uruchom ponownie." >&2
         exit 1
     fi
     if ! sha_ok "$sum" "$part"; then

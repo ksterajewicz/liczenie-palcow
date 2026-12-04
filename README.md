@@ -28,7 +28,7 @@ Program ma dwie wersje:
 
 - Przeglądarka: Brave albo Chromium (w Firefoksie strona nie była sprawdzana).
 - Kamera — wbudowana wystarczy.
-- Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 43 MB). Później program
+- Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 47 MB). Później program
   działa bez internetu. Node.js ani budowanie nie są potrzebne.
 
 ### 1. Pobranie programu (raz)
@@ -323,6 +323,7 @@ wtedy klatka różni się od źródła średnio o 1–2 poziomy. Próbkowanie `y
 | `uruchom.sh`, `liczenie_palcow.py`, `requirements.txt` | wersja w Pythonie |
 | `modele/hand_landmarker.task` | model dłoni (pobierany, wspólny dla obu wersji; poza gitem) |
 | `modele/face_detection_yunet_2023mar.onnx`, `modele/facial_expression_recognition_mobilefacenet_2022july.onnx` | detektor twarzy i model mimiki (pobierane; poza gitem) |
+| `modele/face_landmarker.task`, `modele/canonical_face_model.obj` | model punktów twarzy MediaPipe i kanoniczna siatka twarzy dla trybu Zamiana twarzy (pobierane; poza gitem) |
 | `przegladarka/biblioteka/` | pobrane biblioteki: MediaPipe, `ort/` (onnxruntime-web) i `fonty/` (krój pisma) (poza gitem) |
 
 ## Pochodzenie i licencje
