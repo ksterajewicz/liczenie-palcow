@@ -1,6 +1,6 @@
 // Lista plików do pobrania w uruchom-przegladarka.sh: pliki trybu „Zamiana twarzy” mają adresy i sumy
 // SHA-256 z rozeznania R3 (2026-12-01). Jeśli pliki są już pobrane (modele/ poza gitem), sprawdzana jest
-// też ich suma i budowa siatki; bez plików te dwa testy są pomijane.
+// też ich suma. Model cyfr jest sprawdzany tak samo według rozeznania R2.
 // Uruchomienie: node --test testy/
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -44,7 +44,7 @@ const FACE_SWAP_FILES = [
 
 test("każdy wiersz listy: suma SHA-256, ścieżka bez polskich znaków, przypięty adres https", () => {
   const entries = manifest();
-  assert.equal(entries.length, 13);
+  assert.equal(entries.length, 14);
   const paths = new Set();
   for (const { sum, path, url } of entries) {
     assert.match(sum, /^[0-9a-f]{64}$/);
@@ -69,7 +69,23 @@ test("pliki trybu Zamiana twarzy: adresy i sumy z rozeznania R3", () => {
   assert.ok(vision.every((entry) => entry.url.includes("@mediapipe/tasks-vision@1.2.3/")));
 });
 
-for (const expected of FACE_SWAP_FILES) {
+const DIGIT_MODEL = {
+  path: "modele/mnist-cnn.onnx",
+  sum: "6d08004733080e83d458f5a5cb61c61344d4d526ee7914b4110779b9debad5ef",
+  url: "https://huggingface.co/tsilva/mnist-classifier-cnn/resolve/bfe6018dd761ae5b16b485addb66f342ef466821/model.onnx",
+  bytes: 1154524,
+};
+
+test("tryb Cyfry: przypięty model z R2 i wspólny silnik WASM 1.31.1", () => {
+  const entries = manifest();
+  const { bytes, ...expected } = DIGIT_MODEL;
+  assert.deepEqual(entries.find((entry) => entry.path === expected.path), expected);
+  const runtime = entries.filter((entry) => entry.url.includes("onnxruntime-web@"));
+  assert.equal(runtime.length, 3);
+  assert.ok(runtime.every((entry) => entry.url.includes("onnxruntime-web@1.31.1/")));
+});
+
+for (const expected of [...FACE_SWAP_FILES, DIGIT_MODEL]) {
   const file = join(ROOT, expected.path);
   test(`pobrany ${expected.path}: rozmiar i SHA-256`, { skip: !existsSync(file) && "plik nie jest pobrany" }, () => {
     const data = readFileSync(file);

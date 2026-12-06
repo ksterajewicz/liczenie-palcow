@@ -31,7 +31,7 @@ Program ma dwie wersje:
 
 - Przeglądarka: Brave albo Chromium (w Firefoksie strona nie była sprawdzana).
 - Kamera — wbudowana wystarczy.
-- Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 47 MB). Później program
+- Internet **tylko przy pierwszym uruchomieniu** (skrypt pobiera ok. 48 MB). Później program
   działa bez internetu. Node.js ani budowanie nie są potrzebne.
 
 ### 1. Pobranie programu (raz)
@@ -56,7 +56,7 @@ cd ~/liczenie-palcow
 - Za pierwszym razem skrypt pobiera bibliotekę MediaPipe (`@mediapipe/tasks-vision` 1.2.3)
   i model dłoni, pliki rozpoznawania mimiki (`onnxruntime-web` 1.31.1, detektor twarzy
   i model mimiki z OpenCV Zoo), model punktów twarzy MediaPipe z siatką twarzy (tryb Zamiana
-  twarzy) oraz krój pisma strony (Signika), sprawdza ich sumy SHA-256
+  twarzy), model MNIST CNN do odczytu cyfr oraz krój pisma strony (Signika), sprawdza ich sumy SHA-256
   i zapisuje w `przegladarka/biblioteka/` oraz `modele/` (poza gitem). Kolejne uruchomienia
   startują od razu.
 - Potem wypisuje `Strona działa:  http://localhost:8765/` i otwiera ten adres
@@ -430,6 +430,7 @@ W Brave klawisz **3**, potem:
 | `modele/hand_landmarker.task` | model dłoni (pobierany, wspólny dla obu wersji; poza gitem) |
 | `modele/face_detection_yunet_2023mar.onnx`, `modele/facial_expression_recognition_mobilefacenet_2022july.onnx` | detektor twarzy i model mimiki (pobierane; poza gitem) |
 | `modele/face_landmarker.task`, `modele/canonical_face_model.obj` | model punktów twarzy MediaPipe i kanoniczna siatka twarzy dla trybu Zamiana twarzy (pobierane; poza gitem) |
+| `modele/mnist-cnn.onnx` | model MNIST CNN do odczytu cyfr (pobierany; poza gitem) |
 | `przegladarka/biblioteka/` | pobrane biblioteki: MediaPipe, `ort/` (onnxruntime-web) i `fonty/` (krój pisma) (poza gitem) |
 
 ## Pochodzenie i licencje
@@ -466,6 +467,9 @@ W Brave klawisz **3**, potem:
   tekst: `LICENSE-mediapipe.txt`) — pobierane przez skrypt, nie są częścią repozytorium. Wczytanie
   modelu wzorowane na przykładzie Face Landmarker z `google-ai-edge/mediapipe-samples-web` (ten sam
   commit co tryb Palce, Apache-2.0); rysowanie zamiany w WebGL 2 jest napisane w tym repozytorium.
+- Model cyfr `mnist-cnn.onnx` — `tsilva/mnist-classifier-cnn` (rewizja
+  `bfe6018dd761ae5b16b485addb66f342ef466821`, MIT według karty autora). Wagi są pobierane przez skrypt.
+  [Karta i pliki modelu](https://huggingface.co/tsilva/mnist-classifier-cnn/tree/main)
 - Krój pisma strony: **Signika** (projekt: Anna Giedryś; Copyright 2018 The Signika Project Authors,
   https://github.com/googlefonts/Signika), licencja **SIL Open Font License 1.1** — tekst: `LICENSE-signika.txt`.
   Pobierany przez skrypt z paczki npm `@fontsource-variable/signika` 5.3.0
