@@ -353,8 +353,11 @@ node --test testy/                              # logika JS wersji w przeglądar
   kadrem, maskę, jedno odbicie lustrzane, logikę 0/1/2/3 twarzy, zamianę kolejności twarzy podawanych
   przez model, utratę i powrót pary, wygładzanie i dopasowanie barwy. Testy z siatką są pomijane,
   dopóki `./uruchom-przegladarka.sh --pobierz` nie pobierze `modele/canonical_face_model.obj`.
+- `testy/cyfry.test.mjs` — gesty na punktach dłoni, przerwy między kreskami, lustro, raster i dane
+  wejściowe modelu. Wzorce 0–9 są w `testy/cyfry/slady.json`. Test z wagami ONNX działa po
+  `./uruchom-przegladarka.sh --pobierz` i korzysta z tego samego WASM co strona.
 - `testy/pobieranie.test.mjs` — lista plików w `uruchom-przegladarka.sh` (przypięte adresy, sumy
-  SHA-256), a dla pobranych plików trybu Zamiana twarzy — rozmiar i suma.
+  SHA-256), a dla pobranych plików trybów Zamiana twarzy i Cyfry także rozmiar i suma.
 
 ### Próba całej strony w przeglądarce (2026-12-02)
 
@@ -424,6 +427,8 @@ W Brave klawisz **3**, potem:
 | `przegladarka/liczenie.js` | liczenie palców i wygładzanie (bez przeglądarki, testowalne) |
 | `przegladarka/tryb-emocje.js` | tryb Emocje: klatka z kamery, detektor twarzy i model mimiki przez onnxruntime-web |
 | `przegladarka/emocje.js` | rozpoznawanie mimiki: odczyt wyjść detektora twarzy, wyrównanie twarzy, prawdopodobieństwa, wygładzanie (bez przeglądarki, testowalne) |
+| `przegladarka/tryb-cyfry.js`, `cyfry.js`, `gesty-cyfr.js` | ślad palca, gesty i odczyt cyfry z rastra 28 × 28 |
+| `przegladarka/model-dloni.js`, `onnx-wasm.js` | ustawienia współdzielonych bibliotek dla modeli dłoni i ONNX |
 | `przegladarka/tryb-zamiana.js` | tryb Zamiana twarzy: model punktów twarzy MediaPipe i rysowanie zamiany w WebGL 2 |
 | `przegladarka/zamiana.js` | zamiana twarzy: siatka, maska, para twarzy, odrzucanie złych trójkątów, dopasowanie barwy (bez przeglądarki, testowalne) |
 | `uruchom.sh`, `liczenie_palcow.py`, `requirements.txt` | wersja w Pythonie |

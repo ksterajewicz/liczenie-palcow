@@ -42,9 +42,8 @@
  */
 import { CountSmoother, TIP_IDS, countFingers, fingersUp } from "./liczenie.js";
 
-const LIBRARY_URL = "./biblioteka/vision_bundle.mjs";
-const WASM_DIR = new URL("./biblioteka/wasm", import.meta.url).href;
-const MODEL_URL = "./modele/hand_landmarker.task";
+import { loadHandLandmarker } from "./model-dloni.js";
+
 const HINT_DELAY_MS = 1500; // tyle bez dłoni w kadrze, zanim pojawi się podpowiedź
 
 // kolory rysunku dłoni — te same co w styl.css (--atrament, --granat, --zolty)
@@ -139,26 +138,10 @@ export function createMode({ video, overlay, readout }) {
     engine: null,
 
     async load() {
-      const vision = await import(LIBRARY_URL);
+      const { detector, engine, vision } = await loadHandLandmarker();
+      handLandmarker = detector;
       HandLandmarkerClass = vision.HandLandmarker;
-      const fileset = await vision.FilesetResolver.forVisionTasks(WASM_DIR);
-      const options = (delegate) => ({
-        baseOptions: { modelAssetPath: MODEL_URL, delegate },
-        numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-        runningMode: "VIDEO",
-      });
-      try {
-        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, options("GPU"));
-        this.engine = "GPU";
-      } catch (err) {
-        // jak w przykładzie (base-worker.ts): GPU się nie uruchomiło → CPU
-        console.warn("GPU niedostępne, liczę na CPU:", err);
-        handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, options("CPU"));
-        this.engine = "CPU";
-      }
+      this.engine = engine;
       drawingUtils = new vision.DrawingUtils(overlay.getContext("2d"));
     },
 

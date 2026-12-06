@@ -53,3 +53,9 @@ własnego zdjęcia: `pusty` (samo szare tło — ma wyjść „Brak twarzy”) i
 do 400 px po lewej, `happy` 720 px po prawej — program ma opisać większą twarz). Opis w `CASES`
 w `testy/zapisz_emocje.py`. „Mina na zdjęciu” to opis zdjęcia u źródła, nie wynik modelu: model myli się
 na trzech z siedmiu (wyniki są we wzorcu, omówienie w README).
+
+## Ślady cyfr
+
+`cyfry/slady.json` zawiera samodzielnie ułożone współrzędne wielolinii dla cyfr 0–9 (CC0 1.0).
+Test interpoluje punkty między wierzchołkami. Wzorce obejmują 1 prostą i z daszkiem, 4 otwartą
+i zamkniętą oraz 7 z poprzeczką i bez. Zestaw nie zawiera zdjęć ani nagrań dłoni.

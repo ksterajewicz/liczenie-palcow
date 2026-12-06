@@ -45,8 +45,8 @@ import {
   windowInput,
 } from "./emocje.js";
 
-const LIBRARY_URL = "./biblioteka/ort/ort.wasm.min.mjs";
-const LIBRARY_DIR = new URL("./biblioteka/ort/", import.meta.url).href;
+import { loadOrt, WASM_OPTIONS } from "./onnx-wasm.js";
+
 const DETECTOR_URL = "./modele/face_detection_yunet_2023mar.onnx";
 const EXPRESSION_URL = "./modele/facial_expression_recognition_mobilefacenet_2022july.onnx";
 const MAX_FRAME_SIDE = 1280; // większe klatki są przed analizą zmniejszane (szybkość, nie dokładność)
@@ -137,15 +137,10 @@ export function createMode({ video, overlay, readout }) {
     engine: null,
 
     async load() {
-      ort = await import(LIBRARY_URL);
-      ort.env.wasm.wasmPaths = LIBRARY_DIR;
-      ort.env.wasm.numThreads = 1;
-      ort.env.wasm.proxy = false;
-      ort.env.logLevel = "error";
-      const options = { executionProviders: ["wasm"], logSeverityLevel: 3 };
-      // ??= — po nieudanej próbie (brak pliku) ponowne load() dociąga tylko to, czego jeszcze nie ma
-      detector ??= await ort.InferenceSession.create(DETECTOR_URL, options);
-      classifier ??= await ort.InferenceSession.create(EXPRESSION_URL, options);
+      ort = await loadOrt();
+      // ??= — ponowne load() po błędzie dociąga tylko brakujący model.
+      detector ??= await ort.InferenceSession.create(DETECTOR_URL, WASM_OPTIONS);
+      classifier ??= await ort.InferenceSession.create(EXPRESSION_URL, WASM_OPTIONS);
       this.engine = "WASM";
     },
 
