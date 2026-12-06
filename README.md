@@ -136,6 +136,13 @@ jak ma wyglądać na ekranie. Jasny pierścień wskazuje czubek palca w lustrzan
    Procent to pewność modelu dla tego śladu. Przy zbyt krótkim śladzie spróbuj narysować większą cyfrę.
 4. **Zaciśnij pięść** na około 0,6 s, żeby skasować ślad i wynik. Możesz też zacząć nową cyfrę po odczycie.
 
+Model najczęściej myli cyfry napisane tak (pomiar na 3498 cyfrach pisanych przez 14 osób, opis niżej):
+**9** z zawiniętym ogonkiem czyta jako 3 — pisz 9 z prostą nóżką; **4** zamkniętą u góry jednym
+ruchem czyta czasem jako 5 — rysuj 4 otwartą u góry albo dwiema kreskami; **1** z długim daszkiem czyta
+jako 7 — wystarczy pionowa kreska; **7** z zaokrąglonym dołem czyta jako 2. Przesuwaj dłoń płynnie:
+po nagłym skoku (np. dłoń na chwilę zniknęła z kadru) tryb przez ok. 0,7 s nie przejmuje dłoni w nowym
+miejscu i podnosi pióro, żeby nie narysować przypadkowej kreski.
+
 ### 9. Zatrzymanie
 
 Zamknij kartę i w terminalu, w którym działa skrypt, naciśnij **Ctrl+C**
@@ -331,7 +338,11 @@ są wczytywane lokalnie, a punkty śladu i wynik istnieją w pamięci karty.
 
 Skuteczność zależy od widoczności palców, tempa ruchu i sposobu pisania. Zacznij od czytelnego,
 większego śladu, z dłonią zwróconą przodem do kamery. Wartość **99,61%** podana przez autora modelu
-dotyczy zbioru testowego MNIST. Trafność gestów i odczyt z kamery ocenia próba na laptopie.
+dotyczy zbioru testowego MNIST (cyfry pisane na papierze). Na śladach pisanych palcem/rysikiem,
+przepuszczonych przez ten sam ślad i raster co na stronie (zbiór UCI „Pen-Based Recognition of
+Handwritten Digits”, 3498 cyfr 14 osób spoza danych uczących), odczyt jest trafny w **96,5%**; najsłabsze
+są 9 (89%), 4 (92%) oraz 1 i 7 (po ok. 95%). Przy drżeniu czubka palca rzędu 1% wysokości kadru trafność
+spada do ok. 95%. Trafność gestów i śledzenia prawdziwej dłoni ocenia dopiero próba na laptopie.
 
 ## Prywatność
 
@@ -376,8 +387,10 @@ node --test testy/*.test.mjs                       # logika JS wersji w przeglą
   przez model, utratę i powrót pary, wygładzanie i dopasowanie barwy. Testy z siatką są pomijane,
   dopóki `./uruchom-przegladarka.sh --pobierz` nie pobierze `modele/canonical_face_model.obj`.
 - `testy/cyfry.test.mjs` — gesty na punktach dłoni, przerwy między kreskami, lustro, raster i dane
-  wejściowe modelu. Wzorce 0–9 są w `testy/cyfry/slady.json`. Test z wagami ONNX działa po
-  `./uruchom-przegladarka.sh --pobierz` i korzysta z tego samego WASM co strona.
+  wejściowe modelu. Wzorce 0–9 są w `testy/cyfry/slady.json`. Testy z wagami ONNX działają po
+  `./uruchom-przegladarka.sh --pobierz` i korzystają z tego samego WASM co strona; jeden z nich
+  przepuszcza 100 cyfr pisanych przez 14 osób (`testy/cyfry/pendigits-100.json`, UCI, CC BY 4.0 —
+  `testy/ZRODLA.md`) przez lustro, ślad i raster i wymaga co najmniej 95 trafnych (2026-12-06: 99).
 - `testy/pobieranie.test.mjs` — lista plików w `uruchom-przegladarka.sh` (przypięte adresy, sumy
   SHA-256), a dla pobranych plików trybów Zamiana twarzy i Cyfry także rozmiar i suma.
 
@@ -406,6 +419,32 @@ do strony zmienione średnio o 4–8 poziomów jasności i model mimiki potrafi 
 na pliku źródłowym. Nagranie trzeba kodować w zakresie telewizyjnym
 (`-vf "scale=out_range=tv:out_color_matrix=bt601,format=yuv420p" -color_range tv -strict unofficial`);
 wtedy klatka różni się od źródła średnio o 1–2 poziomy. Próbkowanie `yuvj444p` daje w Chromium zieloną klatkę.
+
+### Próba trybu Cyfry w Chromium (2026-12-06)
+
+Chromium bez okna, sztuczna kamera z szarym kadrem, sterowanie przez protokół DevTools. Serwer nie ma
+nagrania dłoni rysującej cyfrę, więc podmieniony był **tylko wynik detektora dłoni** (21 punktów dłoni
+w każdej klatce: pióro, pióro w górze, otwarta dłoń, pięść); pętla kamery, gesty, ślad, raster 28 × 28,
+model MNIST w WASM i ekran to prawdziwy kod strony. Wyniki czytane z `#cyfry[data-stan-cyfry]
+[data-cyfra][data-procent][data-kreski][data-punkty]` i potwierdzone zrzutami.
+
+- **Klawisz 4:** „Wczytuję modele dłoni i cyfr”, potem tryb działa; pusty kadr — „Pokaż dłoń”, 0 kresek.
+- **Lustro:** pierścień czubka palca rysuje się dokładnie przy 15% i 85% szerokości ekranu (płótno śladu
+  bez odbicia CSS).
+- **Rysunek 7 dwiema kreskami** → „Cyfra: 7 · 98%”, 2 kreski; **pięść** po 0,6 s czyści ślad i wynik.
+- **Przełączanie 1 → 2 → 3 → 4 i przycisk „Cyfry”:** ta sama kamera (bez ponownego pytania), po powrocie
+  pusty ślad. **Okno 390 × 844:** cztery przyciski i tablica w kadrze, bez przewijania w bok.
+- **Brak modelu** (zablokowane `mnist-cnn.onnx`): „Brak plików trybu Cyfry”; po przywróceniu
+  „Spróbuj ponownie” wczytuje tryb.
+- **Pomiar 100 prób** (po 10 na cyfrę, losowa kolejność): ślady 100 cyfr pisanych przez 14 osób
+  (`testy/cyfry/pendigits-100.json`) odtwarzane ruchem dłoni z losową wielkością (25–45% wysokości kadru),
+  miejscem, obrotem ±8°, tempem i drżeniem czubka palca 0,4% wysokości kadru, z gestem pióra między
+  kreskami, otwartą dłonią do odczytu i pięścią do czyszczenia: **99/100 trafnych** (jedna pomyłka:
+  9 z zawiniętym ogonkiem → 3, 73%). Mediana pewności 98%.
+- **Sieć:** przez ok. 7 min w trybie Cyfry żadnego żądania poza `localhost`; brak błędów JS.
+
+Ta próba nie sprawdza samego śledzenia dłoni przez MediaPipe na żywym obrazie (progu zbliżenia kciuka
+i palca, światła, tempa) — to zostaje do sprawdzenia na laptopie.
 
 ### Do sprawdzenia na laptopie (tryb Zamiana twarzy)
 
@@ -441,7 +480,9 @@ W Brave klawisz **3**, potem:
 ### Do sprawdzenia na laptopie (tryb Cyfry)
 
 Po pobraniu plików uruchom `./uruchom-przegladarka.sh`, otwórz stronę w Brave i naciśnij **4**.
-Próba całej strony w Chromium ze sztuczną kamerą jest jeszcze przed nami.
+Próba w Chromium (wyżej) sprawdziła wszystko poza prawdziwą dłonią przed kamerą: czy MediaPipe pewnie
+widzi zbliżenie kciuka i palca wskazującego, czy kreska nie rwie się w trakcie, czy otwarta dłoń i pięść
+działają przy Twoim świetle.
 
 1. Sprawdź, czy jasny pierścień pokrywa się z czubkiem palca po lewej i po prawej stronie kadru.
    Narysuj 7 z poprzeczką, rozłączając palce między kreskami. Otwórz dłoń, sprawdź wynik,
@@ -451,6 +492,9 @@ Próba całej strony w Chromium ze sztuczną kamerą jest jeszcze przed nami.
    oraz ewentualny problem z gestem lub zgubieniem dłoni.
 3. **Cel pilotażu to co najmniej 95 poprawnych pierwszych odczytów na 100 prób.** Zlicz wszystkie
    próby, także pomyłki, brak wyniku i utratę śledzenia. Zapisz wynik odrębnie dla każdej cyfry.
+4. Przy wyniku poniżej 95 zapisz, co zawiodło: pomyłka cyfry (która z którą — porównaj ze wskazówkami
+   w punkcie 8 instrukcji), kreska nie zaczyna się lub rwie (gest pióra), brak odczytu po otwarciu dłoni,
+   ślad nie czyści się pięścią albo dłoń ginie. To wskaże, który próg poprawić.
 
 ## Pliki
 
