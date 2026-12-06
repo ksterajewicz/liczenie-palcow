@@ -8,7 +8,7 @@ const MODEL_URL = "./modele/mnist-cnn.onnx";
 const INK = "#f4f1e6";
 const HALO = "#101c38";
 
-export function createMode({ video, overlay, readout, frame = overlay.parentElement.parentElement }) {
+export function createMode({ video, frame, readout }) {
   let hand;
   let ort;
   let classifier;
@@ -37,7 +37,10 @@ export function createMode({ video, overlay, readout, frame = overlay.parentElem
   const hint = document.createElement("span");
   hint.className = "podpowiedz";
   hint.textContent = "Złącz palec wskazujący z kciukiem, by rysować. Rozsuń je, by przerwać kreskę. Otwarta dłoń odczytuje, pięść czyści.";
-  element.append(tile, label, hint);
+  const description = document.createElement("div");
+  description.className = "opis";
+  description.append(label, hint);
+  element.append(tile, description);
   readout.append(element);
 
   function reset() {

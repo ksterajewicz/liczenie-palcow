@@ -1,9 +1,9 @@
 /**
  * Kamera w przeglądarce z trybami: „Palce” (liczba wyprostowanych palców), „Emocje” (mina z twarzy)
- * i „Zamiana twarzy” (dwie osoby przed kamerą z zamienionymi twarzami).
+ * „Zamiana twarzy” (dwie osoby z zamienionymi twarzami) i „Cyfry” (odczyt śladu palca).
  * Ten plik to część wspólna: kamera, przełącznik trybów, komunikaty i pętla, która podaje klatki
  * aktywnemu trybowi. Każdy tryb jest osobnym modułem (tryb-palce.js, tryb-emocje.js,
- * tryb-zamiana.js) i tylko aktywny tryb liczy; biblioteka i model trybu wczytują się przy pierwszym
+ * tryb-zamiana.js, tryb-cyfry.js) i tylko aktywny tryb liczy; biblioteka i model trybu wczytują się przy pierwszym
  * wejściu w ten tryb.
  *
  * POCHODZENIE
@@ -26,8 +26,8 @@
  *        show(result)         pokazanie wyniku; wołane tylko, gdy tryb nadal jest aktywny
  *        minInterval          najmniejszy odstęp między analizami w ms (0 = każda nowa klatka)
  *        engine               po load(): na czym liczy, np. "GPU" (trafia do atrybutu data-silnik)
- *      stage = { video, overlay (płótno nad obrazem, odbijane razem z nim), readout (miejsce na odczyt
- *      w lewym dolnym rogu) }.
+ *      stage = { video, frame (ramka obrazu), overlay (płótno odbijane razem z obrazem),
+ *      readout (miejsce na odczyt w lewym dolnym rogu) }.
  *   2. Wpis w MODES niżej: nazwa na przycisku, klawisz, tekst ładowania, import modułu.
  *   3. Pliki biblioteki i modelu dopisane do listy w uruchom-przegladarka.sh (adres i suma SHA-256).
  */
@@ -42,6 +42,13 @@ const MODES = [
     loading: "Wczytuję model twarzy",
     load: () => import("./tryb-zamiana.js"),
   },
+  {
+    id: "cyfry",
+    label: "Cyfry",
+    key: "4",
+    loading: "Wczytuję modele dłoni i cyfr",
+    load: () => import("./tryb-cyfry.js"),
+  },
 ];
 const STORAGE_KEY = "tryb";
 
@@ -52,7 +59,7 @@ const switcher = document.getElementById("tryby");
 const readout = document.getElementById("odczyt");
 const loadingEl = document.getElementById("ladowanie");
 const messageEl = document.getElementById("komunikat");
-const stage = { video, overlay, readout };
+const stage = { video, frame, overlay, readout };
 
 let cameraReady = false;
 let selected = null; // wybrany wpis z MODES
@@ -178,6 +185,14 @@ function cameraLost() {
   });
 }
 
+function updateFrameRatio() {
+  if (video.videoWidth && video.videoHeight) {
+    frame.style.setProperty("--proporcje", String(video.videoWidth / video.videoHeight));
+  }
+}
+
+video.addEventListener("resize", updateFrameRatio);
+
 async function startCamera() {
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -190,7 +205,7 @@ async function startCamera() {
     else video.addEventListener("loadeddata", resolve, { once: true });
   });
   await video.play();
-  frame.style.setProperty("--proporcje", String(video.videoWidth / video.videoHeight));
+  updateFrameRatio();
 }
 
 async function startCameraAndMode() {

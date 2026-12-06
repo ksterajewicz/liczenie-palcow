@@ -1,18 +1,19 @@
-# Liczenie palców, rozpoznawanie emocji i zamiana twarzy z kamery
+# Liczenie palców, rozpoznawanie emocji, zamiana twarzy i rysowanie cyfr
 
 Program pokazuje obraz z kamery (jak w lustrze) i w **lewym dolnym rogu** to, co na nim rozpoznał.
-Ma trzy tryby, przełączane na ekranie:
+Ma cztery tryby, przełączane na ekranie:
 
 - **Palce** — duża liczba: ile palców ktoś pokazuje przed kamerą (wyprostowane palce wszystkich
   widocznych dłoni, najwyżej dwóch, czyli 0–10; gdy nie ma dłoni, `0`);
 - **Emocje** — nazwa miny rozpoznanej na twarzy i procent pewności, np. `Radość · 87%`
   (gdy nie widać twarzy: `Brak twarzy`);
 - **Zamiana twarzy** — dwie osoby stojące przed kamerą widzą się na ekranie z zamienionymi
-  twarzami, na żywo. Działa tylko przy **dokładnie dwóch** twarzach w kadrze.
+  twarzami, na żywo. Działa tylko przy **dokładnie dwóch** twarzach w kadrze;
+- **Cyfry** — rysujesz cyfrę w powietrzu palcem wskazującym, a aplikacja pokazuje jej odczyt i procent pewności.
 
 Wszystko liczą gotowe, otwarte modele — nic tu nie jest trenowane: dłonie wykrywa Google
 **MediaPipe Hand Landmarker**, twarz detektor **YuNet**, a minę model **MobileFaceNet** z OpenCV Zoo;
-punkty twarzy do zamiany daje Google **MediaPipe Face Landmarker**.
+punkty twarzy do zamiany daje Google **MediaPipe Face Landmarker**, a cyfry odczytuje **MNIST CNN**.
 Program ma dwie wersje:
 
 - **w przeglądarce** (zalecana, wszystkie tryby): mały serwer na `localhost` i strona
@@ -75,9 +76,8 @@ a strona ma zablokowane połączenia z czymkolwiek poza `localhost` (patrz „Pr
 
 ### 4. Tryby i przełączanie
 
-W lewym górnym rogu obrazu są trzy przyciski: **Palce**, **Emocje** i **Zamiana twarzy**. Tryb zmienia
-kliknięcie przycisku albo klawisz **1** (Palce), **2** (Emocje) lub **3** (Zamiana twarzy); do przycisków
-można też dojść klawiszem Tab i wybrać Enterem. Przełączenie nie przeładowuje strony i nie pyta
+Tryb zmienisz przyciskiem w lewym górnym rogu albo klawiszem **1** (Palce), **2** (Emocje),
+**3** (Zamiana twarzy) lub **4** (Cyfry). Do przycisków można też dojść klawiszem Tab i wybrać Enterem. Przełączenie nie przeładowuje strony i nie pyta
 ponownie o kamerę.
 
 - Naraz pracuje tylko model wybranego trybu; pozostałe czekają zatrzymane.
@@ -329,7 +329,7 @@ które same stoją przed kamerą — program nie służy do podkładania twarzy 
 ## Testy
 
 ```bash
-node --test testy/                              # logika JS wersji w przeglądarce, bez przeglądarki
+node --test testy/*.test.mjs                       # logika JS wersji w przeglądarce
 .venv/bin/python -m unittest testy.test_liczenie -v   # wersja w Pythonie na zdjęciach
 ```
 

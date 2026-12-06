@@ -5,7 +5,7 @@
  * Signika (projekt Anny Giedryś, zrobiony do oznakowań i czytania z daleka, cyfry równej szerokości;
  * licencja OFL 1.1 — tekst: LICENSE-signika.txt) i jedna zasada koloru:
  *   granatowa tablica = słowa i przyciski, żółty kafel = to, co program właśnie zmierzył
- *   (liczba palców, procent pewności, dwie zamienione twarze). Żółty nie pojawia się nigdzie indziej
+ *   (liczba palców, procent pewności, dwie zamienione twarze, odczytana cyfra). Żółty nie pojawia się nigdzie indziej
  *   poza obrysem fokusu i znacznikami policzonych palców na obrazie.
  * Obraz z kamery jest jedynym źródłem pozostałych kolorów.
  */
@@ -113,12 +113,18 @@ body[data-kamera] #obraz {
 
 #kamera,
 #obraz-zamiany,
-#punkty {
+#punkty,
+#slad-cyfry {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* Ślad cyfr jest rodzeństwem #obraz. Punkty już zapisano w odbiciu ekranowym. */
+#slad-cyfry {
+  pointer-events: none;
 }
 
 /* ---------- tablica: wspólna budowa wszystkich napisów ---------- */
@@ -164,8 +170,10 @@ body[data-kamera] #obraz {
   top: var(--odstep);
   z-index: var(--warstwa-tablic);
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  height: var(--przelacznik-wys);
+  min-height: var(--przelacznik-wys);
+  max-width: calc(100% - 2 * var(--odstep));
   padding: 5px;
   border-radius: var(--promien);
   background: var(--granat);
@@ -176,6 +184,7 @@ body[data-kamera] #obraz {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: calc(var(--przelacznik-wys) - 10px);
   margin: 0;
   padding: 0 14px 0 8px;
   border: 0;
@@ -187,6 +196,7 @@ body[data-kamera] #obraz {
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 
@@ -341,6 +351,35 @@ body[data-kamera] #obraz {
   color: var(--cichy);
 }
 
+/* Cyfry: kafel wyniku i instrukcja gestów pod bieżącym stanem. */
+#cyfry {
+  max-width: min(29em, 100%);
+  font-size: clamp(17px, 3.2vmin, 29px);
+}
+
+#cyfry .kafel {
+  min-width: 1.65em;
+  font-size: 2em;
+}
+
+#cyfry .opis {
+  display: grid;
+  align-content: center;
+  gap: 0.18em;
+  padding: 0.32em 0.65em;
+}
+
+#cyfry .nazwa {
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+#cyfry .podpowiedz {
+  color: var(--cichy);
+  font-size: 0.79em;
+  line-height: 1.25;
+}
+
 /* wczytywanie modelu trybu: tablica w miejscu odczytu */
 #ladowanie {
   position: relative;
@@ -453,11 +492,24 @@ button:focus-visible {
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   #tryby button {
+    padding-inline: 8px;
     font-size: 16px;
   }
 
+  #tryby kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) and (max-aspect-ratio: 1/1) {
+  body[data-kamera][data-tryb="cyfry"] {
+    --pas-dolny: max(106px, calc(var(--kafel-bok) + 2 * var(--margines-tablicy) + 2 * var(--odstep)));
+  }
+}
+
+@media (max-width: 420px) {
   #komunikat {
     padding: 16px 18px 20px;
     font-size: 16px;
