@@ -259,3 +259,47 @@ test("wagi MNIST CNN na śladach 0–9 i parach lustrzanych, ten sam WASM co na 
     await session.release();
   }
 });
+
+// 100 cyfr pisanych przez 14 osób (UCI pendigits, CC BY 4.0; testy/ZRODLA.md) — te same próbki co w próbie
+// w Chromium 2026-12-06. Ślad z tabletu idzie drogą strony: punkt surowej kamery → lustro → DigitTrace → raster → CNN.
+test("wagi MNIST CNN na 100 ludzkich śladach cyfr (14 osób): co najmniej 95 trafnych", {
+  skip: (!existsSync(model) || !existsSync(runtime)) && "uruchom ./uruchom-przegladarka.sh --pobierz",
+}, async () => {
+  const { proby } = JSON.parse(readFileSync(new URL("./cyfry/pendigits-100.json", import.meta.url)));
+  const { loadOrt, WASM_OPTIONS } = await import("../przegladarka/onnx-wasm.js");
+  const ort = await loadOrt();
+  const session = await ort.InferenceSession.create(readFileSync(model), WASM_OPTIONS);
+  const step = 0.55 * HEIGHT / 30; // ok. 0,55 wysokości kadru na sekundę przy 30 kl./s
+  try {
+    const misses = [];
+    for (const { cyfra, kreski } of proby) {
+      const points = kreski.flat();
+      const xs = points.map(([x]) => x);
+      const ys = points.map(([, y]) => y);
+      const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const scale = 0.35 * HEIGHT / Math.max(1, Math.max(...ys) - Math.min(...ys), (Math.max(...xs) - Math.min(...xs)) * 0.8);
+      const trace = new DigitTrace(HEIGHT);
+      for (const stroke of kreski) {
+        // Tablet: oś y w górę. Ekran: w dół. Kamera widzi lustrzane x.
+        const screen = stroke.map(([x, y]) => [WIDTH / 2 + (x - midX) * scale, HEIGHT / 2 - (y - midY) * scale]);
+        screen.forEach(([x, y], i) => {
+          const [px, py] = screen[i - 1] ?? [x, y];
+          const n = i ? Math.max(1, Math.round(Math.hypot(x - px, y - py) / step)) : 1;
+          for (let k = 1; k <= n; k += 1) {
+            const sx = px + (x - px) * k / n;
+            const sy = py + (y - py) * k / n;
+            trace.append(screenPoint({ x: 1 - sx / WIDTH, y: sy / HEIGHT }, WIDTH, HEIGHT));
+          }
+        });
+        trace.lift();
+      }
+      const { digit } = await classifyDigit(ort, session, rasterizeDigit(trace));
+      if (digit !== cyfra) misses.push(`${cyfra}→${digit}`);
+    }
+    assert.ok(misses.length <= 5, `pomyłki (${misses.length}/100): ${misses.join(", ")}`);
+    console.log(`ludzkie ślady: ${100 - misses.length}/100 trafnych; pomyłki: ${misses.join(", ") || "brak"}`);
+  } finally {
+    await session.release();
+  }
+});

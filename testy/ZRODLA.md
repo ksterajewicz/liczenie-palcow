@@ -59,3 +59,10 @@ na trzech z siedmiu (wyniki są we wzorcu, omówienie w README).
 `cyfry/slady.json` zawiera samodzielnie ułożone współrzędne wielolinii dla cyfr 0–9 (CC0 1.0).
 Test interpoluje punkty między wierzchołkami. Wzorce obejmują 1 prostą i z daszkiem, 4 otwartą
 i zamkniętą oraz 7 z poprzeczką i bez. Zestaw nie zawiera zdjęć ani nagrań dłoni.
+
+`cyfry/pendigits-100.json` — 100 cyfr (po 10 na każdą 0–9) pisanych rysikiem na tablecie przez 14 osób,
+wybranych losowo (ziarno 2026) z pliku `pendigits-orig.tes` zbioru **Pen-Based Recognition of Handwritten
+Digits** (E. Alpaydin, F. Alimoglu, 1998; https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits,
+DOI 10.24432/C5MG6K). Licencja: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/, sprawdzona na stronie
+zbioru 2026-12-06). Zmiany: tylko wybór próbek i zapis w JSON; współrzędne tabletu 0–500 bez zmian (oś y w górę).
+Te same próbki posłużyły do próby trybu Cyfry w Chromium 2026-12-06 (README, „Próba trybu Cyfry w Chromium”).
