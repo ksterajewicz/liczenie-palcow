@@ -125,7 +125,18 @@ W lewym dolnym rogu stoi napis **Zamiana twarzy**, a obok kafel z liczbą twarzy
 Zamiana wyłącza się od razu, gdy coś z tego przestaje się zgadzać, i wraca, gdy znów jest dobrze.
 Tryb niczego nie zapisuje i nie wczytuje — patrz „Zamiana twarzy: jak działa i jej granice”.
 
-### 8. Zatrzymanie
+### 8. Jak narysować cyfrę
+
+W Brave naciśnij **4**. Pokaż jedną dłoń w dobrym świetle, w całości w kadrze. Rysuj cyfrę tak,
+jak ma wyglądać na ekranie. Jasny pierścień wskazuje czubek palca w lustrzanym obrazie.
+
+1. Złącz **kciuk i palec wskazujący** i przesuwaj dłoń. Pojawi się jasna kreska.
+2. **Rozsuń palce**, żeby przenieść dłoń bez kreski. Złącz je ponownie, żeby dorysować kolejną.
+3. **Otwórz dłoń** na około 0,3 s. Przy poprawnym śladzie pojawi się odczyt, np. **Cyfra: 7 · 96%**.
+   Procent to pewność modelu dla tego śladu. Przy zbyt krótkim śladzie spróbuj narysować większą cyfrę.
+4. **Zaciśnij pięść** na około 0,6 s, żeby skasować ślad i wynik. Możesz też zacząć nową cyfrę po odczycie.
+
+### 9. Zatrzymanie
 
 Zamknij kartę i w terminalu, w którym działa skrypt, naciśnij **Ctrl+C**
 (skrypt wypisze `Zatrzymano.`).
@@ -149,7 +160,7 @@ git pull
 | Liczba stoi na `0`, choć dłoń jest w kadrze | Za ciemno, dłoń za daleko, bokiem albo palcami w dół. Jeśli na dłoni nie rysują się linie — model jej nie widzi. |
 | „**Brak twarzy**”, choć twarz jest w kadrze | Za ciemno, twarz z profilu, mocno pochylona, zasłonięta albo bardzo daleko. Jeśli wokół twarzy nie rysuje się ramka — detektor jej nie widzi. Stań przodem do kamery i do światła. |
 | Mina na ekranie nie zgadza się z prawdziwą albo procent mocno faluje | Tak działa ten model — patrz „Jak rozpoznaje minę, co znaczy procent i kiedy się myli”. Pomaga równe światło z przodu, twarz na wprost i wyraźna mina. |
-| „**Brak plików trybu Palce**”, „**…trybu Emocje**” albo „**…trybu Zamiana twarzy**” | Strona została otwarta z pliku albo innym serwerem, albo pliki tego trybu nie zostały pobrane. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. Pozostałe tryby działają niezależnie. |
+| „**Brak plików trybu…**” | Strona została otwarta z pliku albo innym serwerem, albo pliki tego trybu nie zostały pobrane. Uruchom `./uruchom-przegladarka.sh` i otwórz adres, który wypisze. Pozostałe tryby działają niezależnie. |
 | „**Ta przeglądarka nie daje dostępu do WebGL 2**” | Tryb Zamiana twarzy rysuje kartą graficzną. W Brave: Ustawienia → System → „Używaj akceleracji grafiki, gdy jest dostępna” włączone, potem ponowne uruchomienie Brave; stan pokazuje `brave://gpu` (pozycja WebGL2). Pozostałe tryby działają bez tego. |
 | Zamiana twarzy się nie włącza | Przeczytaj napis obok kafla (tabela w punkcie 7). Najczęściej: ktoś stoi bokiem albo dużo dalej od kamery, twarz częściowo poza kadrem, w tle jest trzecia twarz (także na zdjęciu, plakacie, ekranie). |
 | „**Kamera działa tylko pod adresem localhost**” | Strona otwarta przez adres IP. Przeglądarki dają kamerę tylko pod `localhost` / `127.0.0.1` (albo https) — użyj adresu ze skryptu albo tunelu SSH (wariant B). |
@@ -310,6 +321,18 @@ przeglądarki. Tryb nie wczytuje zdjęć ani nagrań, niczego nie zapisuje, nie 
 po wyjściu z trybu tekstura z ostatnią klatką jest czyszczona. Zamiana dotyczy tylko dwóch osób,
 które same stoją przed kamerą — program nie służy do podkładania twarzy osób spoza kadru.
 
+## Jak odczytuje cyfrę
+
+MediaPipe śledzi czubek palca wskazującego na surowym obrazie kamery. Tryb odbija współrzędną
+poziomą przy zapisie punktu, dzięki czemu ślad pokrywa się z palcem w lustrze. Wygładzony ślad
+jest skalowany proporcjonalnie do pola 20 × 20 pikseli i wyśrodkowany w obrazie 28 × 28.
+Gotowy **MNIST CNN** odczytuje ten obraz po geście otwartej dłoni. Wagi modelu, MediaPipe i WASM
+są wczytywane lokalnie, a punkty śladu i wynik istnieją w pamięci karty.
+
+Skuteczność zależy od widoczności palców, tempa ruchu i sposobu pisania. Zacznij od czytelnego,
+większego śladu, z dłonią zwróconą przodem do kamery. Wartość **99,61%** podana przez autora modelu
+dotyczy zbioru testowego MNIST. Trafność gestów i odczyt z kamery ocenia próba na laptopie.
+
 ## Prywatność
 
 - Dłonie i twarz są rozpoznawane lokalnie, w przeglądarce; obraz z kamery nie jest nigdzie wysyłany
@@ -317,11 +340,10 @@ które same stoją przed kamerą — program nie służy do podkładania twarzy 
 - Strona ma politykę bezpieczeństwa (Content-Security-Policy w `przegladarka/index.html`), która pozwala
   tylko na połączenia z tym samym adresem (`localhost`). Biblioteki, modele i krój pisma są pobierane
   raz przez skrypt, a przeglądarka bierze je już tylko z `localhost`.
-- Biblioteka `@mediapipe/tasks-vision` (tryby Palce i Zamiana twarzy; wg jej README, „Privacy Notice”) próbuje wysyłać
+- Biblioteka `@mediapipe/tasks-vision` (tryby Palce, Zamiana twarzy i Cyfry; wg jej README, „Privacy Notice”) próbuje wysyłać
   do Google metryki użycia (nie obraz) — co 60 s na `odml.pa.googleapis.com`. Polityka strony
-  te wysyłki blokuje. Biblioteka `onnxruntime-web` (tryb Emocje) żadnych takich wysyłek nie ma.
-- Sprawdzone w Chromium: po pobraniu plików strona nie wysyła żadnego żądania poza `localhost`
-  w żadnym z trybów.
+  te wysyłki blokuje. Biblioteka `onnxruntime-web` (tryby Emocje i Cyfry) żadnych takich wysyłek nie ma.
+- W próbie Chromium trybów Palce i Emocje żądania strony pozostały na `localhost` po pobraniu plików.
 - Tryb Zamiana twarzy: obraz tylko z bieżącej klatki kamery, bez wczytywania, zapisu, eksportu
   i wysyłki obrazu (opis wyżej).
 - Przeglądarka zapamiętuje tylko nazwę ostatnio wybranego trybu (`localStorage`, klucz `tryb`).
@@ -415,6 +437,20 @@ W Brave klawisz **3**, potem:
    `document.body.dataset.silnik` (`GPU` albo `CPU`).
 6. **Sieć:** F12 → Sieć — przez minutę w trybie Zamiana twarzy tylko adresy `localhost`
    (zablokowana próba wysyłki metryk MediaPipe widoczna w konsoli jest spodziewana).
+
+### Do sprawdzenia na laptopie (tryb Cyfry)
+
+Po pobraniu plików uruchom `./uruchom-przegladarka.sh`, otwórz stronę w Brave i naciśnij **4**.
+Próba całej strony w Chromium ze sztuczną kamerą jest jeszcze przed nami.
+
+1. Sprawdź, czy jasny pierścień pokrywa się z czubkiem palca po lewej i po prawej stronie kadru.
+   Narysuj 7 z poprzeczką, rozłączając palce między kreskami. Otwórz dłoń, sprawdź wynik,
+   wyczyść pięścią. Zmień tryb klawiszem **1** i wróć klawiszem **4**. Powinien pojawić się pusty ślad.
+2. Przygotuj 100 prób w losowej kolejności, po 10 na każdą cyfrę 0–9. Jeśli to możliwe, zmieniaj dłoń,
+   tempo i oświetlenie. Dla każdej próby zapisz zamierzoną cyfrę, pierwszy wynik albo brak odczytu
+   oraz ewentualny problem z gestem lub zgubieniem dłoni.
+3. **Cel pilotażu to co najmniej 95 poprawnych pierwszych odczytów na 100 prób.** Zlicz wszystkie
+   próby, także pomyłki, brak wyniku i utratę śledzenia. Zapisz wynik odrębnie dla każdej cyfry.
 
 ## Pliki
 
