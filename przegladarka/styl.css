@@ -358,8 +358,8 @@ body[data-kamera] #obraz {
 }
 
 #cyfry .kafel {
-  min-width: 1.65em;
-  font-size: 2em;
+  justify-self: start;
+  padding: 0.12em 0.43em;
 }
 
 #cyfry .opis {

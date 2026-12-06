@@ -29,18 +29,15 @@ export function createMode({ video, frame, readout }) {
   element.id = "cyfry";
   element.className = "tablica";
   element.hidden = true;
-  const tile = document.createElement("span");
-  tile.className = "kafel";
   const label = document.createElement("span");
   label.className = "nazwa";
-  tile.setAttribute("aria-hidden", "true");
   const hint = document.createElement("span");
   hint.className = "podpowiedz";
   hint.textContent = "Złącz palec wskazujący z kciukiem, by rysować. Rozsuń je, by przerwać kreskę. Otwarta dłoń odczytuje, pięść czyści.";
   const description = document.createElement("div");
   description.className = "opis";
   description.append(label, hint);
-  element.append(tile, description);
+  element.append(description);
   readout.append(element);
 
   function reset() {
@@ -60,12 +57,11 @@ export function createMode({ video, frame, readout }) {
       case "za-krotka": title = "Narysuj cyfrę jeszcze raz"; break;
       case "blad-odczytu": title = "Odczyt się nie udał. Narysuj cyfrę jeszcze raz"; break;
       case "rysuje": title = "Rysujesz"; break;
-      case "gotowy": title = "Cyfry"; break;
+      case "gotowy": title = "Pióro w górze"; break;
       default: title = "Pokaż dłoń";
     }
     if (label.textContent !== title) label.textContent = title;
-    tile.hidden = state !== "wynik";
-    if (state === "wynik" && tile.textContent !== String(reading.digit)) tile.textContent = String(reading.digit);
+    label.classList.toggle("kafel", state === "wynik");
     element.dataset.stanCyfry = state;
     element.dataset.cyfra = reading?.digit ?? "";
     element.dataset.procent = reading?.percent ?? "";
